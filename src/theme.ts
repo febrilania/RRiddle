@@ -1,0 +1,16 @@
+export const colors = {
+  gradient: ["#5ecdb8", "#569cdf", "#560be5"] as const,
+  white: "#ffffff",
+  ink: "#1b1340",
+  amber: "#d97706",
+  amberLight: "#fbbf24",
+  green: "#22c55e",
+  greenDark: "#15803d",
+  red: "#ef4444",
+  card: "rgba(0, 0, 0, 0.3)",
+  cardLight: "rgba(255, 255, 255, 0.15)",
+  border: "rgba(255, 255, 255, 0.85)",
+  muted: "rgba(255, 255, 255, 0.75)",
+  purple: "#560be5",
+  blue200: "#bfdbfe",
+};

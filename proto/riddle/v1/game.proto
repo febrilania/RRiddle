@@ -1,0 +1,132 @@
+syntax = "proto3";
+
+package riddle.v1;
+
+option go_package = "github.com/febrilania/RRiddle/server/gen/riddle/v1;riddlev1";
+
+// GameService runs Resonance Riddle: matchmaking (humans first, bots fill
+// empty seats when the lobby timer runs out), questions, scoring and results.
+//
+// The server speaks gRPC, gRPC-Web and the Connect protocol on one port, so
+// the Expo app can call it with plain HTTP+JSON and native gRPC clients
+// (grpcurl, other Go services) work too.
+service GameService {
+  // Join the matchmaking lobby. Calling it again while already searching or
+  // playing is a no-op that returns the current state.
+  rpc JoinQueue(JoinQueueRequest) returns (JoinQueueResponse);
+  // Leave the lobby before the match starts, or abandon a running match.
+  rpc LeaveQueue(LeaveQueueRequest) returns (LeaveQueueResponse);
+  // Snapshot of everything the player's screen needs. Clients poll this.
+  rpc GetState(GetStateRequest) returns (GameState);
+  // Same as GetState, pushed whenever it changes (for gRPC clients that
+  // support server streaming).
+  rpc WatchState(GetStateRequest) returns (stream GameState);
+  // Answer the current question. Only the first answer per question counts.
+  rpc SubmitAnswer(SubmitAnswerRequest) returns (SubmitAnswerResponse);
+}
+
+message Profile {
+  // Random id generated and stored by the client.
+  string player_id = 1;
+  string name = 2;
+  int32 avatar_id = 3;
+}
+
+message JoinQueueRequest {
+  Profile profile = 1;
+}
+
+message JoinQueueResponse {
+  GameState state = 1;
+}
+
+message LeaveQueueRequest {
+  string player_id = 1;
+}
+
+message LeaveQueueResponse {}
+
+message GetStateRequest {
+  string player_id = 1;
+}
+
+message SubmitAnswerRequest {
+  string player_id = 1;
+  string match_id = 2;
+  int32 question_index = 3;
+  int32 choice_index = 4;
+}
+
+message SubmitAnswerResponse {
+  bool accepted = 1;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_IDLE = 1;
+  STATUS_SEARCHING = 2;
+  STATUS_PLAYING = 3;
+  STATUS_FINISHED = 4;
+}
+
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+  // Short countdown before the first question.
+  PHASE_STARTING = 1;
+  PHASE_QUESTION = 2;
+  // Correct answer is shown.
+  PHASE_REVEAL = 3;
+  PHASE_FINISHED = 4;
+}
+
+message Player {
+  string id = 1;
+  string name = 2;
+  int32 avatar_id = 3;
+  bool bot = 4;
+  int32 score = 5;
+  // 1-based, ties share a rank. 0 while ranking is not meaningful (lobby).
+  int32 rank = 6;
+  // Whether this player answered the current question.
+  bool answered = 7;
+  bool left = 8;
+}
+
+message Lobby {
+  repeated Player players = 1;
+  int32 capacity = 2;
+  // Milliseconds until the lobby starts and empty seats are filled with bots.
+  int32 remaining_ms = 3;
+}
+
+message Question {
+  string text = 1;
+  repeated string choices = 2;
+  string category = 3;
+}
+
+message Match {
+  string id = 1;
+  repeated Player players = 2;
+  Phase phase = 3;
+  int32 question_index = 4;
+  int32 total_questions = 5;
+  Question question = 6;
+  // Milliseconds left in the current phase.
+  int32 remaining_ms = 7;
+  int32 phase_duration_ms = 8;
+  // -1 until PHASE_REVEAL.
+  int32 correct_index = 9;
+  // -1 if the requesting player has not answered the current question.
+  int32 my_choice = 10;
+  // Points the requesting player earned on the current question (REVEAL only).
+  int32 my_points = 11;
+  // Diamonds the requesting player earned (FINISHED only).
+  int32 reward_diamonds = 12;
+}
+
+message GameState {
+  Status status = 1;
+  Lobby lobby = 2;
+  Match match = 3;
+}
