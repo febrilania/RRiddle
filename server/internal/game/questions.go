@@ -5,7 +5,8 @@ type Question struct {
 	Text     string
 	Choices  []string
 	Answer   int
-	Category string
+	Category string // topic label shown with the question
+	Pack     Category
 }
 
 // AvatarCount must match the avatars bundled in the app (src/avatars.ts).
@@ -16,9 +17,38 @@ var BotNames = []string{
 	"Eko", "Lestari", "Fajar", "Wulan", "Andi", "Mega", "Rizky", "Intan",
 }
 
-// QuestionBank is the built-in set; the first choice is the correct one and
-// choices are shuffled per match.
-var QuestionBank = []Question{
+// QuestionBank is the built-in set: every pack, tagged with its category.
+var QuestionBank = concat(
+	pack(CategoryGeneral, generalQuestions),
+	pack(CategoryIT, itQuestions),
+	pack(CategoryFootball, footballQuestions),
+)
+
+// rawQuestion is how packs are written: the first choice is the correct one
+// (Answer is always 0 here) and choices are shuffled per match.
+type rawQuestion struct {
+	Text     string
+	Choices  []string
+	Answer   int
+	Category string
+}
+
+func pack(c Category, qs []rawQuestion) []Question {
+	out := make([]Question, len(qs))
+	for i, q := range qs {
+		out[i] = Question{Text: q.Text, Choices: q.Choices, Answer: q.Answer, Category: q.Category, Pack: c}
+	}
+	return out
+}
+
+func concat(packs ...[]Question) (out []Question) {
+	for _, p := range packs {
+		out = append(out, p...)
+	}
+	return out
+}
+
+var generalQuestions = []rawQuestion{
 	// Geografi
 	{"Apa ibu kota provinsi Sumatera Utara?", []string{"Medan", "Padang", "Pekanbaru", "Banda Aceh"}, 0, "Geografi"},
 	{"Danau vulkanik terbesar di Indonesia adalah…", []string{"Danau Toba", "Danau Maninjau", "Danau Singkarak", "Danau Poso"}, 0, "Geografi"},

@@ -25,7 +25,7 @@ func newTestHub(t *testing.T) (*Hub, *clock) {
 
 func join(t *testing.T, h *Hub, id string) State {
 	t.Helper()
-	st, err := h.Join(Profile{PlayerID: id, Name: "P " + id, AvatarID: 1})
+	st, err := h.Join(Profile{PlayerID: id, Name: "P " + id, AvatarID: 1}, CategoryGeneral)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func join(t *testing.T, h *Hub, id string) State {
 
 func TestJoinValidates(t *testing.T) {
 	h, _ := newTestHub(t)
-	if _, err := h.Join(Profile{PlayerID: "a", Name: "   "}); err != ErrInvalidProfile {
+	if _, err := h.Join(Profile{PlayerID: "a", Name: "   "}, CategoryGeneral); err != ErrInvalidProfile {
 		t.Fatalf("want ErrInvalidProfile, got %v", err)
 	}
 }

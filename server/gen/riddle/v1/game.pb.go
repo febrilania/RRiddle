@@ -21,6 +21,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type Category int32
+
+const (
+	Category_CATEGORY_UNSPECIFIED Category = 0
+	Category_CATEGORY_GENERAL     Category = 1
+	Category_CATEGORY_IT          Category = 2
+	Category_CATEGORY_FOOTBALL    Category = 3
+)
+
+// Enum value maps for Category.
+var (
+	Category_name = map[int32]string{
+		0: "CATEGORY_UNSPECIFIED",
+		1: "CATEGORY_GENERAL",
+		2: "CATEGORY_IT",
+		3: "CATEGORY_FOOTBALL",
+	}
+	Category_value = map[string]int32{
+		"CATEGORY_UNSPECIFIED": 0,
+		"CATEGORY_GENERAL":     1,
+		"CATEGORY_IT":          2,
+		"CATEGORY_FOOTBALL":    3,
+	}
+)
+
+func (x Category) Enum() *Category {
+	p := new(Category)
+	*p = x
+	return p
+}
+
+func (x Category) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Category) Descriptor() protoreflect.EnumDescriptor {
+	return file_riddle_v1_game_proto_enumTypes[0].Descriptor()
+}
+
+func (Category) Type() protoreflect.EnumType {
+	return &file_riddle_v1_game_proto_enumTypes[0]
+}
+
+func (x Category) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Category.Descriptor instead.
+func (Category) EnumDescriptor() ([]byte, []int) {
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{0}
+}
+
 type Status int32
 
 const (
@@ -29,6 +81,8 @@ const (
 	Status_STATUS_SEARCHING   Status = 2
 	Status_STATUS_PLAYING     Status = 3
 	Status_STATUS_FINISHED    Status = 4
+	// Waiting in a private room for the host to start.
+	Status_STATUS_IN_ROOM Status = 5
 )
 
 // Enum value maps for Status.
@@ -39,6 +93,7 @@ var (
 		2: "STATUS_SEARCHING",
 		3: "STATUS_PLAYING",
 		4: "STATUS_FINISHED",
+		5: "STATUS_IN_ROOM",
 	}
 	Status_value = map[string]int32{
 		"STATUS_UNSPECIFIED": 0,
@@ -46,6 +101,7 @@ var (
 		"STATUS_SEARCHING":   2,
 		"STATUS_PLAYING":     3,
 		"STATUS_FINISHED":    4,
+		"STATUS_IN_ROOM":     5,
 	}
 )
 
@@ -60,11 +116,11 @@ func (x Status) String() string {
 }
 
 func (Status) Descriptor() protoreflect.EnumDescriptor {
-	return file_riddle_v1_game_proto_enumTypes[0].Descriptor()
+	return file_riddle_v1_game_proto_enumTypes[1].Descriptor()
 }
 
 func (Status) Type() protoreflect.EnumType {
-	return &file_riddle_v1_game_proto_enumTypes[0]
+	return &file_riddle_v1_game_proto_enumTypes[1]
 }
 
 func (x Status) Number() protoreflect.EnumNumber {
@@ -73,7 +129,7 @@ func (x Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Status.Descriptor instead.
 func (Status) EnumDescriptor() ([]byte, []int) {
-	return file_riddle_v1_game_proto_rawDescGZIP(), []int{0}
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{1}
 }
 
 type Phase int32
@@ -117,11 +173,11 @@ func (x Phase) String() string {
 }
 
 func (Phase) Descriptor() protoreflect.EnumDescriptor {
-	return file_riddle_v1_game_proto_enumTypes[1].Descriptor()
+	return file_riddle_v1_game_proto_enumTypes[2].Descriptor()
 }
 
 func (Phase) Type() protoreflect.EnumType {
-	return &file_riddle_v1_game_proto_enumTypes[1]
+	return &file_riddle_v1_game_proto_enumTypes[2]
 }
 
 func (x Phase) Number() protoreflect.EnumNumber {
@@ -130,7 +186,7 @@ func (x Phase) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Phase.Descriptor instead.
 func (Phase) EnumDescriptor() ([]byte, []int) {
-	return file_riddle_v1_game_proto_rawDescGZIP(), []int{1}
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{2}
 }
 
 type Profile struct {
@@ -195,8 +251,10 @@ func (x *Profile) GetAvatarId() int32 {
 }
 
 type JoinQueueRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       *Profile               `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Profile *Profile               `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// Question pack; unspecified means general knowledge.
+	Category      Category `protobuf:"varint,2,opt,name=category,proto3,enum=riddle.v1.Category" json:"category,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -236,6 +294,13 @@ func (x *JoinQueueRequest) GetProfile() *Profile {
 		return x.Profile
 	}
 	return nil
+}
+
+func (x *JoinQueueRequest) GetCategory() Category {
+	if x != nil {
+		return x.Category
+	}
+	return Category_CATEGORY_UNSPECIFIED
 }
 
 type JoinQueueResponse struct {
@@ -518,6 +583,198 @@ func (x *SubmitAnswerResponse) GetAccepted() bool {
 	return false
 }
 
+type CreateRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       *Profile               `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	Category      Category               `protobuf:"varint,2,opt,name=category,proto3,enum=riddle.v1.Category" json:"category,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateRoomRequest) Reset() {
+	*x = CreateRoomRequest{}
+	mi := &file_riddle_v1_game_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRoomRequest) ProtoMessage() {}
+
+func (x *CreateRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_riddle_v1_game_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRoomRequest.ProtoReflect.Descriptor instead.
+func (*CreateRoomRequest) Descriptor() ([]byte, []int) {
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CreateRoomRequest) GetProfile() *Profile {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
+func (x *CreateRoomRequest) GetCategory() Category {
+	if x != nil {
+		return x.Category
+	}
+	return Category_CATEGORY_UNSPECIFIED
+}
+
+type JoinRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       *Profile               `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JoinRoomRequest) Reset() {
+	*x = JoinRoomRequest{}
+	mi := &file_riddle_v1_game_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinRoomRequest) ProtoMessage() {}
+
+func (x *JoinRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_riddle_v1_game_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinRoomRequest.ProtoReflect.Descriptor instead.
+func (*JoinRoomRequest) Descriptor() ([]byte, []int) {
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *JoinRoomRequest) GetProfile() *Profile {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
+func (x *JoinRoomRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type StartRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlayerId      string                 `protobuf:"bytes,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartRoomRequest) Reset() {
+	*x = StartRoomRequest{}
+	mi := &file_riddle_v1_game_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartRoomRequest) ProtoMessage() {}
+
+func (x *StartRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_riddle_v1_game_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartRoomRequest.ProtoReflect.Descriptor instead.
+func (*StartRoomRequest) Descriptor() ([]byte, []int) {
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *StartRoomRequest) GetPlayerId() string {
+	if x != nil {
+		return x.PlayerId
+	}
+	return ""
+}
+
+type RoomResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	State         *GameState             `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoomResponse) Reset() {
+	*x = RoomResponse{}
+	mi := &file_riddle_v1_game_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoomResponse) ProtoMessage() {}
+
+func (x *RoomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_riddle_v1_game_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoomResponse.ProtoReflect.Descriptor instead.
+func (*RoomResponse) Descriptor() ([]byte, []int) {
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RoomResponse) GetState() *GameState {
+	if x != nil {
+		return x.State
+	}
+	return nil
+}
+
 type Player struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -536,7 +793,7 @@ type Player struct {
 
 func (x *Player) Reset() {
 	*x = Player{}
-	mi := &file_riddle_v1_game_proto_msgTypes[8]
+	mi := &file_riddle_v1_game_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -548,7 +805,7 @@ func (x *Player) String() string {
 func (*Player) ProtoMessage() {}
 
 func (x *Player) ProtoReflect() protoreflect.Message {
-	mi := &file_riddle_v1_game_proto_msgTypes[8]
+	mi := &file_riddle_v1_game_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -561,7 +818,7 @@ func (x *Player) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Player.ProtoReflect.Descriptor instead.
 func (*Player) Descriptor() ([]byte, []int) {
-	return file_riddle_v1_game_proto_rawDescGZIP(), []int{8}
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Player) GetId() string {
@@ -625,14 +882,15 @@ type Lobby struct {
 	Players  []*Player              `protobuf:"bytes,1,rep,name=players,proto3" json:"players,omitempty"`
 	Capacity int32                  `protobuf:"varint,2,opt,name=capacity,proto3" json:"capacity,omitempty"`
 	// Milliseconds until the lobby starts and empty seats are filled with bots.
-	RemainingMs   int32 `protobuf:"varint,3,opt,name=remaining_ms,json=remainingMs,proto3" json:"remaining_ms,omitempty"`
+	RemainingMs   int32    `protobuf:"varint,3,opt,name=remaining_ms,json=remainingMs,proto3" json:"remaining_ms,omitempty"`
+	Category      Category `protobuf:"varint,4,opt,name=category,proto3,enum=riddle.v1.Category" json:"category,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Lobby) Reset() {
 	*x = Lobby{}
-	mi := &file_riddle_v1_game_proto_msgTypes[9]
+	mi := &file_riddle_v1_game_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -644,7 +902,7 @@ func (x *Lobby) String() string {
 func (*Lobby) ProtoMessage() {}
 
 func (x *Lobby) ProtoReflect() protoreflect.Message {
-	mi := &file_riddle_v1_game_proto_msgTypes[9]
+	mi := &file_riddle_v1_game_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -657,7 +915,7 @@ func (x *Lobby) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Lobby.ProtoReflect.Descriptor instead.
 func (*Lobby) Descriptor() ([]byte, []int) {
-	return file_riddle_v1_game_proto_rawDescGZIP(), []int{9}
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Lobby) GetPlayers() []*Player {
@@ -681,6 +939,97 @@ func (x *Lobby) GetRemainingMs() int32 {
 	return 0
 }
 
+func (x *Lobby) GetCategory() Category {
+	if x != nil {
+		return x.Category
+	}
+	return Category_CATEGORY_UNSPECIFIED
+}
+
+type Room struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	HostId        string                 `protobuf:"bytes,2,opt,name=host_id,json=hostId,proto3" json:"host_id,omitempty"`
+	Players       []*Player              `protobuf:"bytes,3,rep,name=players,proto3" json:"players,omitempty"`
+	Category      Category               `protobuf:"varint,4,opt,name=category,proto3,enum=riddle.v1.Category" json:"category,omitempty"`
+	MinPlayers    int32                  `protobuf:"varint,5,opt,name=min_players,json=minPlayers,proto3" json:"min_players,omitempty"`
+	MaxPlayers    int32                  `protobuf:"varint,6,opt,name=max_players,json=maxPlayers,proto3" json:"max_players,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Room) Reset() {
+	*x = Room{}
+	mi := &file_riddle_v1_game_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Room) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Room) ProtoMessage() {}
+
+func (x *Room) ProtoReflect() protoreflect.Message {
+	mi := &file_riddle_v1_game_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Room.ProtoReflect.Descriptor instead.
+func (*Room) Descriptor() ([]byte, []int) {
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *Room) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *Room) GetHostId() string {
+	if x != nil {
+		return x.HostId
+	}
+	return ""
+}
+
+func (x *Room) GetPlayers() []*Player {
+	if x != nil {
+		return x.Players
+	}
+	return nil
+}
+
+func (x *Room) GetCategory() Category {
+	if x != nil {
+		return x.Category
+	}
+	return Category_CATEGORY_UNSPECIFIED
+}
+
+func (x *Room) GetMinPlayers() int32 {
+	if x != nil {
+		return x.MinPlayers
+	}
+	return 0
+}
+
+func (x *Room) GetMaxPlayers() int32 {
+	if x != nil {
+		return x.MaxPlayers
+	}
+	return 0
+}
+
 type Question struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
@@ -692,7 +1041,7 @@ type Question struct {
 
 func (x *Question) Reset() {
 	*x = Question{}
-	mi := &file_riddle_v1_game_proto_msgTypes[10]
+	mi := &file_riddle_v1_game_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -704,7 +1053,7 @@ func (x *Question) String() string {
 func (*Question) ProtoMessage() {}
 
 func (x *Question) ProtoReflect() protoreflect.Message {
-	mi := &file_riddle_v1_game_proto_msgTypes[10]
+	mi := &file_riddle_v1_game_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -717,7 +1066,7 @@ func (x *Question) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Question.ProtoReflect.Descriptor instead.
 func (*Question) Descriptor() ([]byte, []int) {
-	return file_riddle_v1_game_proto_rawDescGZIP(), []int{10}
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Question) GetText() string {
@@ -759,14 +1108,17 @@ type Match struct {
 	// Points the requesting player earned on the current question (REVEAL only).
 	MyPoints int32 `protobuf:"varint,11,opt,name=my_points,json=myPoints,proto3" json:"my_points,omitempty"`
 	// Diamonds the requesting player earned (FINISHED only).
-	RewardDiamonds int32 `protobuf:"varint,12,opt,name=reward_diamonds,json=rewardDiamonds,proto3" json:"reward_diamonds,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	RewardDiamonds int32    `protobuf:"varint,12,opt,name=reward_diamonds,json=rewardDiamonds,proto3" json:"reward_diamonds,omitempty"`
+	Category       Category `protobuf:"varint,13,opt,name=category,proto3,enum=riddle.v1.Category" json:"category,omitempty"`
+	// Set when the match was started from a private room.
+	RoomCode      string `protobuf:"bytes,14,opt,name=room_code,json=roomCode,proto3" json:"room_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Match) Reset() {
 	*x = Match{}
-	mi := &file_riddle_v1_game_proto_msgTypes[11]
+	mi := &file_riddle_v1_game_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -778,7 +1130,7 @@ func (x *Match) String() string {
 func (*Match) ProtoMessage() {}
 
 func (x *Match) ProtoReflect() protoreflect.Message {
-	mi := &file_riddle_v1_game_proto_msgTypes[11]
+	mi := &file_riddle_v1_game_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -791,7 +1143,7 @@ func (x *Match) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Match.ProtoReflect.Descriptor instead.
 func (*Match) Descriptor() ([]byte, []int) {
-	return file_riddle_v1_game_proto_rawDescGZIP(), []int{11}
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Match) GetId() string {
@@ -878,18 +1230,33 @@ func (x *Match) GetRewardDiamonds() int32 {
 	return 0
 }
 
+func (x *Match) GetCategory() Category {
+	if x != nil {
+		return x.Category
+	}
+	return Category_CATEGORY_UNSPECIFIED
+}
+
+func (x *Match) GetRoomCode() string {
+	if x != nil {
+		return x.RoomCode
+	}
+	return ""
+}
+
 type GameState struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Status        Status                 `protobuf:"varint,1,opt,name=status,proto3,enum=riddle.v1.Status" json:"status,omitempty"`
 	Lobby         *Lobby                 `protobuf:"bytes,2,opt,name=lobby,proto3" json:"lobby,omitempty"`
 	Match         *Match                 `protobuf:"bytes,3,opt,name=match,proto3" json:"match,omitempty"`
+	Room          *Room                  `protobuf:"bytes,4,opt,name=room,proto3" json:"room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GameState) Reset() {
 	*x = GameState{}
-	mi := &file_riddle_v1_game_proto_msgTypes[12]
+	mi := &file_riddle_v1_game_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -901,7 +1268,7 @@ func (x *GameState) String() string {
 func (*GameState) ProtoMessage() {}
 
 func (x *GameState) ProtoReflect() protoreflect.Message {
-	mi := &file_riddle_v1_game_proto_msgTypes[12]
+	mi := &file_riddle_v1_game_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -914,7 +1281,7 @@ func (x *GameState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GameState.ProtoReflect.Descriptor instead.
 func (*GameState) Descriptor() ([]byte, []int) {
-	return file_riddle_v1_game_proto_rawDescGZIP(), []int{12}
+	return file_riddle_v1_game_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GameState) GetStatus() Status {
@@ -938,6 +1305,13 @@ func (x *GameState) GetMatch() *Match {
 	return nil
 }
 
+func (x *GameState) GetRoom() *Room {
+	if x != nil {
+		return x.Room
+	}
+	return nil
+}
+
 var File_riddle_v1_game_proto protoreflect.FileDescriptor
 
 const file_riddle_v1_game_proto_rawDesc = "" +
@@ -946,9 +1320,10 @@ const file_riddle_v1_game_proto_rawDesc = "" +
 	"\aProfile\x12\x1b\n" +
 	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
-	"\tavatar_id\x18\x03 \x01(\x05R\bavatarId\"@\n" +
+	"\tavatar_id\x18\x03 \x01(\x05R\bavatarId\"q\n" +
 	"\x10JoinQueueRequest\x12,\n" +
-	"\aprofile\x18\x01 \x01(\v2\x12.riddle.v1.ProfileR\aprofile\"?\n" +
+	"\aprofile\x18\x01 \x01(\v2\x12.riddle.v1.ProfileR\aprofile\x12/\n" +
+	"\bcategory\x18\x02 \x01(\x0e2\x13.riddle.v1.CategoryR\bcategory\"?\n" +
 	"\x11JoinQueueResponse\x12*\n" +
 	"\x05state\x18\x01 \x01(\v2\x14.riddle.v1.GameStateR\x05state\"0\n" +
 	"\x11LeaveQueueRequest\x12\x1b\n" +
@@ -962,7 +1337,17 @@ const file_riddle_v1_game_proto_rawDesc = "" +
 	"\x0equestion_index\x18\x03 \x01(\x05R\rquestionIndex\x12!\n" +
 	"\fchoice_index\x18\x04 \x01(\x05R\vchoiceIndex\"2\n" +
 	"\x14SubmitAnswerResponse\x12\x1a\n" +
-	"\baccepted\x18\x01 \x01(\bR\baccepted\"\xb5\x01\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted\"r\n" +
+	"\x11CreateRoomRequest\x12,\n" +
+	"\aprofile\x18\x01 \x01(\v2\x12.riddle.v1.ProfileR\aprofile\x12/\n" +
+	"\bcategory\x18\x02 \x01(\x0e2\x13.riddle.v1.CategoryR\bcategory\"S\n" +
+	"\x0fJoinRoomRequest\x12,\n" +
+	"\aprofile\x18\x01 \x01(\v2\x12.riddle.v1.ProfileR\aprofile\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\"/\n" +
+	"\x10StartRoomRequest\x12\x1b\n" +
+	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\":\n" +
+	"\fRoomResponse\x12*\n" +
+	"\x05state\x18\x01 \x01(\v2\x14.riddle.v1.GameStateR\x05state\"\xb5\x01\n" +
 	"\x06Player\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
@@ -971,15 +1356,25 @@ const file_riddle_v1_game_proto_rawDesc = "" +
 	"\x05score\x18\x05 \x01(\x05R\x05score\x12\x12\n" +
 	"\x04rank\x18\x06 \x01(\x05R\x04rank\x12\x1a\n" +
 	"\banswered\x18\a \x01(\bR\banswered\x12\x12\n" +
-	"\x04left\x18\b \x01(\bR\x04left\"s\n" +
+	"\x04left\x18\b \x01(\bR\x04left\"\xa4\x01\n" +
 	"\x05Lobby\x12+\n" +
 	"\aplayers\x18\x01 \x03(\v2\x11.riddle.v1.PlayerR\aplayers\x12\x1a\n" +
 	"\bcapacity\x18\x02 \x01(\x05R\bcapacity\x12!\n" +
-	"\fremaining_ms\x18\x03 \x01(\x05R\vremainingMs\"T\n" +
+	"\fremaining_ms\x18\x03 \x01(\x05R\vremainingMs\x12/\n" +
+	"\bcategory\x18\x04 \x01(\x0e2\x13.riddle.v1.CategoryR\bcategory\"\xd3\x01\n" +
+	"\x04Room\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x17\n" +
+	"\ahost_id\x18\x02 \x01(\tR\x06hostId\x12+\n" +
+	"\aplayers\x18\x03 \x03(\v2\x11.riddle.v1.PlayerR\aplayers\x12/\n" +
+	"\bcategory\x18\x04 \x01(\x0e2\x13.riddle.v1.CategoryR\bcategory\x12\x1f\n" +
+	"\vmin_players\x18\x05 \x01(\x05R\n" +
+	"minPlayers\x12\x1f\n" +
+	"\vmax_players\x18\x06 \x01(\x05R\n" +
+	"maxPlayers\"T\n" +
 	"\bQuestion\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x18\n" +
 	"\achoices\x18\x02 \x03(\tR\achoices\x12\x1a\n" +
-	"\bcategory\x18\x03 \x01(\tR\bcategory\"\xc4\x03\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\"\x92\x04\n" +
 	"\x05Match\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\aplayers\x18\x02 \x03(\v2\x11.riddle.v1.PlayerR\aplayers\x12&\n" +
@@ -993,23 +1388,32 @@ const file_riddle_v1_game_proto_rawDesc = "" +
 	"\tmy_choice\x18\n" +
 	" \x01(\x05R\bmyChoice\x12\x1b\n" +
 	"\tmy_points\x18\v \x01(\x05R\bmyPoints\x12'\n" +
-	"\x0freward_diamonds\x18\f \x01(\x05R\x0erewardDiamonds\"\x86\x01\n" +
+	"\x0freward_diamonds\x18\f \x01(\x05R\x0erewardDiamonds\x12/\n" +
+	"\bcategory\x18\r \x01(\x0e2\x13.riddle.v1.CategoryR\bcategory\x12\x1b\n" +
+	"\troom_code\x18\x0e \x01(\tR\broomCode\"\xab\x01\n" +
 	"\tGameState\x12)\n" +
 	"\x06status\x18\x01 \x01(\x0e2\x11.riddle.v1.StatusR\x06status\x12&\n" +
 	"\x05lobby\x18\x02 \x01(\v2\x10.riddle.v1.LobbyR\x05lobby\x12&\n" +
-	"\x05match\x18\x03 \x01(\v2\x10.riddle.v1.MatchR\x05match*p\n" +
+	"\x05match\x18\x03 \x01(\v2\x10.riddle.v1.MatchR\x05match\x12#\n" +
+	"\x04room\x18\x04 \x01(\v2\x0f.riddle.v1.RoomR\x04room*b\n" +
+	"\bCategory\x12\x18\n" +
+	"\x14CATEGORY_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10CATEGORY_GENERAL\x10\x01\x12\x0f\n" +
+	"\vCATEGORY_IT\x10\x02\x12\x15\n" +
+	"\x11CATEGORY_FOOTBALL\x10\x03*\x84\x01\n" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSTATUS_IDLE\x10\x01\x12\x14\n" +
 	"\x10STATUS_SEARCHING\x10\x02\x12\x12\n" +
 	"\x0eSTATUS_PLAYING\x10\x03\x12\x13\n" +
-	"\x0fSTATUS_FINISHED\x10\x04*l\n" +
+	"\x0fSTATUS_FINISHED\x10\x04\x12\x12\n" +
+	"\x0eSTATUS_IN_ROOM\x10\x05*l\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0ePHASE_STARTING\x10\x01\x12\x12\n" +
 	"\x0ePHASE_QUESTION\x10\x02\x12\x10\n" +
 	"\fPHASE_REVEAL\x10\x03\x12\x12\n" +
-	"\x0ePHASE_FINISHED\x10\x042\xf1\x02\n" +
+	"\x0ePHASE_FINISHED\x10\x042\xba\x04\n" +
 	"\vGameService\x12F\n" +
 	"\tJoinQueue\x12\x1b.riddle.v1.JoinQueueRequest\x1a\x1c.riddle.v1.JoinQueueResponse\x12I\n" +
 	"\n" +
@@ -1017,7 +1421,11 @@ const file_riddle_v1_game_proto_rawDesc = "" +
 	"\bGetState\x12\x1a.riddle.v1.GetStateRequest\x1a\x14.riddle.v1.GameState\x12@\n" +
 	"\n" +
 	"WatchState\x12\x1a.riddle.v1.GetStateRequest\x1a\x14.riddle.v1.GameState0\x01\x12O\n" +
-	"\fSubmitAnswer\x12\x1e.riddle.v1.SubmitAnswerRequest\x1a\x1f.riddle.v1.SubmitAnswerResponseB=Z;github.com/febrilania/RRiddle/server/gen/riddle/v1;riddlev1b\x06proto3"
+	"\fSubmitAnswer\x12\x1e.riddle.v1.SubmitAnswerRequest\x1a\x1f.riddle.v1.SubmitAnswerResponse\x12C\n" +
+	"\n" +
+	"CreateRoom\x12\x1c.riddle.v1.CreateRoomRequest\x1a\x17.riddle.v1.RoomResponse\x12?\n" +
+	"\bJoinRoom\x12\x1a.riddle.v1.JoinRoomRequest\x1a\x17.riddle.v1.RoomResponse\x12A\n" +
+	"\tStartRoom\x12\x1b.riddle.v1.StartRoomRequest\x1a\x17.riddle.v1.RoomResponseB=Z;github.com/febrilania/RRiddle/server/gen/riddle/v1;riddlev1b\x06proto3"
 
 var (
 	file_riddle_v1_game_proto_rawDescOnce sync.Once
@@ -1031,50 +1439,72 @@ func file_riddle_v1_game_proto_rawDescGZIP() []byte {
 	return file_riddle_v1_game_proto_rawDescData
 }
 
-var file_riddle_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_riddle_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_riddle_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_riddle_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_riddle_v1_game_proto_goTypes = []any{
-	(Status)(0),                  // 0: riddle.v1.Status
-	(Phase)(0),                   // 1: riddle.v1.Phase
-	(*Profile)(nil),              // 2: riddle.v1.Profile
-	(*JoinQueueRequest)(nil),     // 3: riddle.v1.JoinQueueRequest
-	(*JoinQueueResponse)(nil),    // 4: riddle.v1.JoinQueueResponse
-	(*LeaveQueueRequest)(nil),    // 5: riddle.v1.LeaveQueueRequest
-	(*LeaveQueueResponse)(nil),   // 6: riddle.v1.LeaveQueueResponse
-	(*GetStateRequest)(nil),      // 7: riddle.v1.GetStateRequest
-	(*SubmitAnswerRequest)(nil),  // 8: riddle.v1.SubmitAnswerRequest
-	(*SubmitAnswerResponse)(nil), // 9: riddle.v1.SubmitAnswerResponse
-	(*Player)(nil),               // 10: riddle.v1.Player
-	(*Lobby)(nil),                // 11: riddle.v1.Lobby
-	(*Question)(nil),             // 12: riddle.v1.Question
-	(*Match)(nil),                // 13: riddle.v1.Match
-	(*GameState)(nil),            // 14: riddle.v1.GameState
+	(Category)(0),                // 0: riddle.v1.Category
+	(Status)(0),                  // 1: riddle.v1.Status
+	(Phase)(0),                   // 2: riddle.v1.Phase
+	(*Profile)(nil),              // 3: riddle.v1.Profile
+	(*JoinQueueRequest)(nil),     // 4: riddle.v1.JoinQueueRequest
+	(*JoinQueueResponse)(nil),    // 5: riddle.v1.JoinQueueResponse
+	(*LeaveQueueRequest)(nil),    // 6: riddle.v1.LeaveQueueRequest
+	(*LeaveQueueResponse)(nil),   // 7: riddle.v1.LeaveQueueResponse
+	(*GetStateRequest)(nil),      // 8: riddle.v1.GetStateRequest
+	(*SubmitAnswerRequest)(nil),  // 9: riddle.v1.SubmitAnswerRequest
+	(*SubmitAnswerResponse)(nil), // 10: riddle.v1.SubmitAnswerResponse
+	(*CreateRoomRequest)(nil),    // 11: riddle.v1.CreateRoomRequest
+	(*JoinRoomRequest)(nil),      // 12: riddle.v1.JoinRoomRequest
+	(*StartRoomRequest)(nil),     // 13: riddle.v1.StartRoomRequest
+	(*RoomResponse)(nil),         // 14: riddle.v1.RoomResponse
+	(*Player)(nil),               // 15: riddle.v1.Player
+	(*Lobby)(nil),                // 16: riddle.v1.Lobby
+	(*Room)(nil),                 // 17: riddle.v1.Room
+	(*Question)(nil),             // 18: riddle.v1.Question
+	(*Match)(nil),                // 19: riddle.v1.Match
+	(*GameState)(nil),            // 20: riddle.v1.GameState
 }
 var file_riddle_v1_game_proto_depIdxs = []int32{
-	2,  // 0: riddle.v1.JoinQueueRequest.profile:type_name -> riddle.v1.Profile
-	14, // 1: riddle.v1.JoinQueueResponse.state:type_name -> riddle.v1.GameState
-	10, // 2: riddle.v1.Lobby.players:type_name -> riddle.v1.Player
-	10, // 3: riddle.v1.Match.players:type_name -> riddle.v1.Player
-	1,  // 4: riddle.v1.Match.phase:type_name -> riddle.v1.Phase
-	12, // 5: riddle.v1.Match.question:type_name -> riddle.v1.Question
-	0,  // 6: riddle.v1.GameState.status:type_name -> riddle.v1.Status
-	11, // 7: riddle.v1.GameState.lobby:type_name -> riddle.v1.Lobby
-	13, // 8: riddle.v1.GameState.match:type_name -> riddle.v1.Match
-	3,  // 9: riddle.v1.GameService.JoinQueue:input_type -> riddle.v1.JoinQueueRequest
-	5,  // 10: riddle.v1.GameService.LeaveQueue:input_type -> riddle.v1.LeaveQueueRequest
-	7,  // 11: riddle.v1.GameService.GetState:input_type -> riddle.v1.GetStateRequest
-	7,  // 12: riddle.v1.GameService.WatchState:input_type -> riddle.v1.GetStateRequest
-	8,  // 13: riddle.v1.GameService.SubmitAnswer:input_type -> riddle.v1.SubmitAnswerRequest
-	4,  // 14: riddle.v1.GameService.JoinQueue:output_type -> riddle.v1.JoinQueueResponse
-	6,  // 15: riddle.v1.GameService.LeaveQueue:output_type -> riddle.v1.LeaveQueueResponse
-	14, // 16: riddle.v1.GameService.GetState:output_type -> riddle.v1.GameState
-	14, // 17: riddle.v1.GameService.WatchState:output_type -> riddle.v1.GameState
-	9,  // 18: riddle.v1.GameService.SubmitAnswer:output_type -> riddle.v1.SubmitAnswerResponse
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	3,  // 0: riddle.v1.JoinQueueRequest.profile:type_name -> riddle.v1.Profile
+	0,  // 1: riddle.v1.JoinQueueRequest.category:type_name -> riddle.v1.Category
+	20, // 2: riddle.v1.JoinQueueResponse.state:type_name -> riddle.v1.GameState
+	3,  // 3: riddle.v1.CreateRoomRequest.profile:type_name -> riddle.v1.Profile
+	0,  // 4: riddle.v1.CreateRoomRequest.category:type_name -> riddle.v1.Category
+	3,  // 5: riddle.v1.JoinRoomRequest.profile:type_name -> riddle.v1.Profile
+	20, // 6: riddle.v1.RoomResponse.state:type_name -> riddle.v1.GameState
+	15, // 7: riddle.v1.Lobby.players:type_name -> riddle.v1.Player
+	0,  // 8: riddle.v1.Lobby.category:type_name -> riddle.v1.Category
+	15, // 9: riddle.v1.Room.players:type_name -> riddle.v1.Player
+	0,  // 10: riddle.v1.Room.category:type_name -> riddle.v1.Category
+	15, // 11: riddle.v1.Match.players:type_name -> riddle.v1.Player
+	2,  // 12: riddle.v1.Match.phase:type_name -> riddle.v1.Phase
+	18, // 13: riddle.v1.Match.question:type_name -> riddle.v1.Question
+	0,  // 14: riddle.v1.Match.category:type_name -> riddle.v1.Category
+	1,  // 15: riddle.v1.GameState.status:type_name -> riddle.v1.Status
+	16, // 16: riddle.v1.GameState.lobby:type_name -> riddle.v1.Lobby
+	19, // 17: riddle.v1.GameState.match:type_name -> riddle.v1.Match
+	17, // 18: riddle.v1.GameState.room:type_name -> riddle.v1.Room
+	4,  // 19: riddle.v1.GameService.JoinQueue:input_type -> riddle.v1.JoinQueueRequest
+	6,  // 20: riddle.v1.GameService.LeaveQueue:input_type -> riddle.v1.LeaveQueueRequest
+	8,  // 21: riddle.v1.GameService.GetState:input_type -> riddle.v1.GetStateRequest
+	8,  // 22: riddle.v1.GameService.WatchState:input_type -> riddle.v1.GetStateRequest
+	9,  // 23: riddle.v1.GameService.SubmitAnswer:input_type -> riddle.v1.SubmitAnswerRequest
+	11, // 24: riddle.v1.GameService.CreateRoom:input_type -> riddle.v1.CreateRoomRequest
+	12, // 25: riddle.v1.GameService.JoinRoom:input_type -> riddle.v1.JoinRoomRequest
+	13, // 26: riddle.v1.GameService.StartRoom:input_type -> riddle.v1.StartRoomRequest
+	5,  // 27: riddle.v1.GameService.JoinQueue:output_type -> riddle.v1.JoinQueueResponse
+	7,  // 28: riddle.v1.GameService.LeaveQueue:output_type -> riddle.v1.LeaveQueueResponse
+	20, // 29: riddle.v1.GameService.GetState:output_type -> riddle.v1.GameState
+	20, // 30: riddle.v1.GameService.WatchState:output_type -> riddle.v1.GameState
+	10, // 31: riddle.v1.GameService.SubmitAnswer:output_type -> riddle.v1.SubmitAnswerResponse
+	14, // 32: riddle.v1.GameService.CreateRoom:output_type -> riddle.v1.RoomResponse
+	14, // 33: riddle.v1.GameService.JoinRoom:output_type -> riddle.v1.RoomResponse
+	14, // 34: riddle.v1.GameService.StartRoom:output_type -> riddle.v1.RoomResponse
+	27, // [27:35] is the sub-list for method output_type
+	19, // [19:27] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_riddle_v1_game_proto_init() }
@@ -1087,8 +1517,8 @@ func file_riddle_v1_game_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_riddle_v1_game_proto_rawDesc), len(file_riddle_v1_game_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   13,
+			NumEnums:      3,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

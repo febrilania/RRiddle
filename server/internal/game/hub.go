@@ -1,5 +1,6 @@
-// Package game holds the Resonance Riddle game rules: a matchmaking lobby that
-// fills empty seats with bots when nobody else shows up, and timed trivia
+// Package game holds the Resonance Riddle game rules: public matchmaking
+// lobbies (one per question category) that fill empty seats with bots when
+// nobody else shows up, private rooms joined by code, and timed trivia
 // matches. Everything is in memory and guarded by one mutex; time only moves
 // forward when Tick (or any public method) is called, which keeps the rules
 // deterministic and easy to test with a fake clock.
@@ -15,6 +16,16 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	riddlev1 "github.com/febrilania/RRiddle/server/gen/riddle/v1"
+)
+
+type Category = riddlev1.Category
+
+const (
+	CategoryGeneral  = riddlev1.Category_CATEGORY_GENERAL
+	CategoryIT       = riddlev1.Category_CATEGORY_IT
+	CategoryFootball = riddlev1.Category_CATEGORY_FOOTBALL
 )
 
 type Config struct {
@@ -24,6 +35,8 @@ type Config struct {
 	QuestionTime      time.Duration
 	RevealTime        time.Duration
 	QuestionsPerMatch int
+	RoomMinPlayers    int
+	RoomMaxPlayers    int
 	// A human who has not called the server for this long is treated as gone.
 	IdleTimeout time.Duration
 	// Finished matches are forgotten after this long.
@@ -41,6 +54,8 @@ func DefaultConfig() Config {
 		QuestionTime:      15 * time.Second,
 		RevealTime:        3 * time.Second,
 		QuestionsPerMatch: 10,
+		RoomMinPlayers:    2,
+		RoomMaxPlayers:    20,
 		IdleTimeout:       20 * time.Second,
 		FinishedTTL:       5 * time.Minute,
 		Questions:         QuestionBank,
@@ -50,8 +65,13 @@ func DefaultConfig() Config {
 }
 
 var (
-	ErrInvalidProfile = errors.New("name and player id are required")
-	ErrNotInMatch     = errors.New("player is not in this match")
+	ErrInvalidProfile   = errors.New("name and player id are required")
+	ErrNotInMatch       = errors.New("player is not in this match")
+	ErrRoomNotFound     = errors.New("room tidak ditemukan")
+	ErrRoomFull         = errors.New("room sudah penuh")
+	ErrNotInRoom        = errors.New("kamu tidak ada di room")
+	ErrNotHost          = errors.New("hanya host yang bisa memulai")
+	ErrNotEnoughPlayers = errors.New("butuh minimal 2 pemain")
 )
 
 type Profile struct {
@@ -96,8 +116,31 @@ type lobby struct {
 	deadline time.Time
 }
 
+type room struct {
+	code     string
+	hostID   string
+	category Category
+	players  []*player
+	match    *match // last match started from this room
+}
+
+// host is the creator while they are in the room, else whoever joined first.
+func (r *room) host() string {
+	for _, p := range r.players {
+		if p.id == r.hostID {
+			return p.id
+		}
+	}
+	if len(r.players) > 0 {
+		return r.players[0].id
+	}
+	return ""
+}
+
 type match struct {
 	id         string
+	category   Category
+	roomCode   string
 	players    []*player
 	questions  []Question // choices already shuffled for this match
 	phase      Phase
@@ -111,60 +154,161 @@ type match struct {
 type Hub struct {
 	mu       sync.Mutex
 	cfg      Config
-	lobby    lobby
+	lobbies  map[Category]*lobby
+	rooms    map[string]*room
+	inRoom   map[string]*room
 	matches  map[string]*match
 	byPlayer map[string]*match
 }
 
 func NewHub(cfg Config) *Hub {
-	return &Hub{cfg: cfg, matches: map[string]*match{}, byPlayer: map[string]*match{}}
+	return &Hub{
+		cfg:      cfg,
+		lobbies:  map[Category]*lobby{},
+		rooms:    map[string]*room{},
+		inRoom:   map[string]*room{},
+		matches:  map[string]*match{},
+		byPlayer: map[string]*match{},
+	}
 }
 
-// Join puts the player in the lobby, unless they are already searching or in
-// a running match, in which case it only refreshes their profile.
-func (h *Hub) Join(p Profile) (State, error) {
+func normCategory(c Category) Category {
+	switch c {
+	case CategoryIT, CategoryFootball:
+		return c
+	}
+	return CategoryGeneral
+}
+
+// enter validates the profile and handles a player who is already busy: it
+// returns their state if they are in a running match (ok=false), and
+// otherwise forgets any finished match.
+func (h *Hub) enter(p *Profile, now time.Time) (State, bool, error) {
 	p.Name = cleanName(p.Name)
 	if p.PlayerID == "" || p.Name == "" {
-		return nil, ErrInvalidProfile
+		return nil, false, ErrInvalidProfile
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	now := h.cfg.Now()
 	h.tick(now)
-
 	if m := h.byPlayer[p.PlayerID]; m != nil {
 		me := m.player(p.PlayerID)
 		if m.phase != PhaseFinished && !me.left {
 			me.lastSeen = now
-			return h.state(p.PlayerID, now), nil
+			return h.state(p.PlayerID, now), false, nil
 		}
 		delete(h.byPlayer, p.PlayerID)
 	}
-	for _, lp := range h.lobby.players {
+	return nil, true, nil
+}
+
+// Join puts the player in the public lobby for a category, unless they are
+// already in a running match, in which case it only returns their state.
+func (h *Hub) Join(p Profile, cat Category) (State, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := h.cfg.Now()
+	st, ok, err := h.enter(&p, now)
+	if !ok {
+		return st, err
+	}
+	cat = normCategory(cat)
+	l := h.lobby(cat)
+	for _, lp := range l.players {
 		if lp.id == p.PlayerID {
 			lp.name, lp.avatarID, lp.lastSeen = p.Name, p.AvatarID, now
 			return h.state(p.PlayerID, now), nil
 		}
 	}
-	if len(h.lobby.players) == 0 {
-		h.lobby.deadline = now.Add(h.cfg.LobbyWait)
+	h.leaveWaiting(p.PlayerID)
+	if len(l.players) == 0 {
+		l.deadline = now.Add(h.cfg.LobbyWait)
 	}
-	h.lobby.players = append(h.lobby.players, &player{
-		id: p.PlayerID, name: p.Name, avatarID: p.AvatarID, lastSeen: now,
-	})
-	if len(h.lobby.players) >= h.cfg.LobbyCapacity {
-		h.startMatch(now)
+	l.players = append(l.players, newPlayer(p, now))
+	if len(l.players) >= h.cfg.LobbyCapacity {
+		h.startPublic(cat, now)
 	}
 	return h.state(p.PlayerID, now), nil
 }
 
-// Leave removes the player from the lobby, or marks them as gone from their match.
+// CreateRoom opens a private room with the player as host.
+func (h *Hub) CreateRoom(p Profile, cat Category) (State, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := h.cfg.Now()
+	st, ok, err := h.enter(&p, now)
+	if !ok {
+		return st, err
+	}
+	h.leaveWaiting(p.PlayerID)
+	r := &room{code: h.newRoomCode(), hostID: p.PlayerID, category: normCategory(cat)}
+	r.players = []*player{newPlayer(p, now)}
+	h.rooms[r.code] = r
+	h.inRoom[p.PlayerID] = r
+	return h.state(p.PlayerID, now), nil
+}
+
+// JoinRoom enters a private room by code. It is also how players go back to
+// their room after a match.
+func (h *Hub) JoinRoom(p Profile, code string) (State, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := h.cfg.Now()
+	st, ok, err := h.enter(&p, now)
+	if !ok {
+		return st, err
+	}
+	r := h.rooms[strings.ToUpper(strings.TrimSpace(code))]
+	if r == nil {
+		return nil, ErrRoomNotFound
+	}
+	if h.inRoom[p.PlayerID] == r {
+		me := findPlayer(r.players, p.PlayerID)
+		me.name, me.avatarID, me.lastSeen = p.Name, p.AvatarID, now
+		return h.state(p.PlayerID, now), nil
+	}
+	if len(r.players) >= h.cfg.RoomMaxPlayers {
+		return nil, ErrRoomFull
+	}
+	h.leaveWaiting(p.PlayerID)
+	r.players = append(r.players, newPlayer(p, now))
+	h.inRoom[p.PlayerID] = r
+	return h.state(p.PlayerID, now), nil
+}
+
+// StartRoom starts a match for everyone waiting in the host's room.
+func (h *Hub) StartRoom(playerID string) (State, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := h.cfg.Now()
+	h.touch(playerID, now)
+	h.tick(now)
+	r := h.inRoom[playerID]
+	if r == nil {
+		return nil, ErrNotInRoom
+	}
+	if r.host() != playerID {
+		return nil, ErrNotHost
+	}
+	if len(r.players) < h.cfg.RoomMinPlayers {
+		return nil, ErrNotEnoughPlayers
+	}
+	players := make([]*player, len(r.players))
+	for i, rp := range r.players {
+		players[i] = &player{id: rp.id, name: rp.name, avatarID: rp.avatarID, lastSeen: rp.lastSeen}
+		delete(h.inRoom, rp.id)
+	}
+	r.players = nil
+	r.match = h.startMatch(players, r.category, r.code, now)
+	return h.state(playerID, now), nil
+}
+
+// Leave removes the player from their lobby or room, or marks them as gone
+// from their match.
 func (h *Hub) Leave(playerID string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	now := h.cfg.Now()
 	h.tick(now)
-	h.removeFromLobby(playerID)
+	h.leaveWaiting(playerID)
 	if m := h.byPlayer[playerID]; m != nil {
 		if m.phase == PhaseFinished {
 			delete(h.byPlayer, playerID)
@@ -223,16 +367,18 @@ func (h *Hub) Tick() {
 }
 
 func (h *Hub) tick(now time.Time) {
-	// Drop humans who closed the app while searching.
-	kept := h.lobby.players[:0]
-	for _, p := range h.lobby.players {
-		if now.Sub(p.lastSeen) <= h.cfg.IdleTimeout {
-			kept = append(kept, p)
+	// Drop humans who closed the app while waiting.
+	for cat, l := range h.lobbies {
+		l.players = h.dropIdle(l.players, now)
+		if len(l.players) > 0 && !now.Before(l.deadline) {
+			h.startPublic(cat, now)
 		}
 	}
-	h.lobby.players = kept
-	if len(h.lobby.players) > 0 && !now.Before(h.lobby.deadline) {
-		h.startMatch(now)
+	for code, r := range h.rooms {
+		r.players = h.dropIdle(r.players, now)
+		if len(r.players) == 0 && (r.match == nil || h.matches[r.match.id] == nil) {
+			delete(h.rooms, code)
+		}
 	}
 	for id, m := range h.matches {
 		h.advance(m, now)
@@ -247,41 +393,75 @@ func (h *Hub) tick(now time.Time) {
 	}
 }
 
+func (h *Hub) dropIdle(ps []*player, now time.Time) []*player {
+	kept := ps[:0]
+	for _, p := range ps {
+		if now.Sub(p.lastSeen) <= h.cfg.IdleTimeout {
+			kept = append(kept, p)
+		} else {
+			delete(h.inRoom, p.id)
+		}
+	}
+	return kept
+}
+
 func (h *Hub) touch(playerID string, now time.Time) {
-	for _, p := range h.lobby.players {
-		if p.id == playerID {
+	for _, l := range h.lobbies {
+		if p := findPlayer(l.players, playerID); p != nil {
 			p.lastSeen = now
 		}
+	}
+	if r := h.inRoom[playerID]; r != nil {
+		findPlayer(r.players, playerID).lastSeen = now
 	}
 	if m := h.byPlayer[playerID]; m != nil {
 		m.player(playerID).lastSeen = now
 	}
 }
 
-func (h *Hub) removeFromLobby(playerID string) {
-	kept := h.lobby.players[:0]
-	for _, p := range h.lobby.players {
-		if p.id != playerID {
-			kept = append(kept, p)
-		}
+func (h *Hub) lobby(cat Category) *lobby {
+	l := h.lobbies[cat]
+	if l == nil {
+		l = &lobby{}
+		h.lobbies[cat] = l
 	}
-	h.lobby.players = kept
+	return l
 }
 
-func (h *Hub) startMatch(now time.Time) {
-	players := h.lobby.players
+// leaveWaiting takes the player out of any public lobby or private room.
+func (h *Hub) leaveWaiting(playerID string) {
+	for _, l := range h.lobbies {
+		l.players = without(l.players, playerID)
+	}
+	if r := h.inRoom[playerID]; r != nil {
+		r.players = without(r.players, playerID)
+		delete(h.inRoom, playerID)
+		if len(r.players) == 0 && (r.match == nil || r.match.phase == PhaseFinished) {
+			delete(h.rooms, r.code)
+		}
+	}
+}
+
+func (h *Hub) startPublic(cat Category, now time.Time) {
+	l := h.lobby(cat)
+	players := l.players
 	if len(players) > h.cfg.LobbyCapacity {
-		players, h.lobby.players = players[:h.cfg.LobbyCapacity], players[h.cfg.LobbyCapacity:]
-		h.lobby.deadline = now.Add(h.cfg.LobbyWait)
+		players, l.players = players[:h.cfg.LobbyCapacity], players[h.cfg.LobbyCapacity:]
+		l.deadline = now.Add(h.cfg.LobbyWait)
 	} else {
-		h.lobby.players = nil
+		l.players = nil
 	}
 	players = append(players, h.makeBots(h.cfg.LobbyCapacity-len(players), players)...)
+	h.startMatch(players, cat, "", now)
+}
 
+func (h *Hub) startMatch(players []*player, cat Category, roomCode string, now time.Time) *match {
 	m := &match{
 		id:         newID(),
+		category:   cat,
+		roomCode:   roomCode,
 		players:    players,
-		questions:  h.pickQuestions(),
+		questions:  h.pickQuestions(cat),
 		phase:      PhaseStarting,
 		phaseStart: now,
 		phaseEnds:  now.Add(h.cfg.StartDelay),
@@ -293,6 +473,7 @@ func (h *Hub) startMatch(now time.Time) {
 		}
 	}
 	h.matches[m.id] = m
+	return m
 }
 
 func (h *Hub) makeBots(n int, taken []*player) []*player {
@@ -321,14 +502,23 @@ func (h *Hub) makeBots(n int, taken []*player) []*player {
 	return bots
 }
 
-func (h *Hub) pickQuestions() []Question {
-	idx := h.cfg.Rand.Perm(len(h.cfg.Questions))
+func (h *Hub) pickQuestions(cat Category) []Question {
+	var pool []Question
+	for _, q := range h.cfg.Questions {
+		if q.Pack == cat {
+			pool = append(pool, q)
+		}
+	}
+	if len(pool) == 0 {
+		pool = h.cfg.Questions
+	}
+	idx := h.cfg.Rand.Perm(len(pool))
 	n := min(h.cfg.QuestionsPerMatch, len(idx))
 	out := make([]Question, n)
 	for i := range n {
-		q := h.cfg.Questions[idx[i]]
+		q := pool[idx[i]]
 		order := h.cfg.Rand.Perm(len(q.Choices))
-		shuffled := Question{Text: q.Text, Category: q.Category, Choices: make([]string, len(q.Choices))}
+		shuffled := Question{Text: q.Text, Category: q.Category, Pack: q.Pack, Choices: make([]string, len(q.Choices))}
 		for to, from := range order {
 			shuffled.Choices[to] = q.Choices[from]
 			if from == q.Answer {
@@ -459,13 +649,29 @@ func (h *Hub) finish(m *match, at time.Time) {
 	m.botPlans = nil
 }
 
-func (m *match) player(id string) *player {
-	for _, p := range m.players {
+func (m *match) player(id string) *player { return findPlayer(m.players, id) }
+
+func findPlayer(ps []*player, id string) *player {
+	for _, p := range ps {
 		if p.id == id {
 			return p
 		}
 	}
 	return nil
+}
+
+func without(ps []*player, id string) []*player {
+	kept := ps[:0]
+	for _, p := range ps {
+		if p.id != id {
+			kept = append(kept, p)
+		}
+	}
+	return kept
+}
+
+func newPlayer(p Profile, now time.Time) *player {
+	return &player{id: p.PlayerID, name: p.Name, avatarID: p.AvatarID, lastSeen: now}
 }
 
 // ranks returns 1-based ranks; equal scores share a rank.
@@ -509,4 +715,19 @@ func newID() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// Room codes skip look-alike characters (0/O, 1/I/L).
+const codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+func (h *Hub) newRoomCode() string {
+	for {
+		b := make([]byte, 5)
+		for i := range b {
+			b[i] = codeAlphabet[h.cfg.Rand.IntN(len(codeAlphabet))]
+		}
+		if code := string(b); h.rooms[code] == nil {
+			return code
+		}
+	}
 }

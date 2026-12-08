@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { DEFAULT_SERVER_URL } from "../api";
 import { AVATARS } from "../avatars";
 import { AvatarCircle, GameButton, LOGO, Screen, Title } from "../components/ui";
 import type { LocalProfile } from "../storage";
@@ -8,14 +9,18 @@ import { colors } from "../theme";
 
 type Props = {
   profile: LocalProfile;
-  onSave: (name: string, avatarId: number) => void;
+  serverUrl: string;
+  onSave: (name: string, avatarId: number, serverUrl: string) => void;
   onCancel?: () => void;
   onOpenShop?: () => void;
 };
 
-export default function ProfileScreen({ profile, onSave, onCancel, onOpenShop }: Props) {
+export default function ProfileScreen({ profile, serverUrl, onSave, onCancel, onOpenShop }: Props) {
   const [name, setName] = useState(profile.name);
   const [avatarId, setAvatarId] = useState(profile.avatarId);
+  const [server, setServer] = useState(serverUrl);
+  const [showServer, setShowServer] = useState(false);
+  const save = () => onSave(name.trim(), avatarId, server.trim());
   const valid = name.trim().length >= 2;
 
   return (
@@ -58,10 +63,29 @@ export default function ProfileScreen({ profile, onSave, onCancel, onOpenShop }:
                 style={s.input}
                 autoCapitalize="words"
                 returnKeyType="done"
-                onSubmitEditing={() => valid && onSave(name.trim(), avatarId)}
+                onSubmitEditing={() => valid && save()}
               />
             </View>
-            <GameButton label="Continue" big disabled={!valid} onPress={() => onSave(name.trim(), avatarId)} />
+            <GameButton label="Continue" big disabled={!valid} onPress={save} />
+            <Pressable accessibilityRole="button" onPress={() => setShowServer((v) => !v)} hitSlop={8}>
+              <Text style={s.link}>{showServer ? "Sembunyikan pengaturan server" : "Pengaturan server"}</Text>
+            </Pressable>
+            {showServer ? (
+              <View style={{ gap: 6 }}>
+                <TextInput
+                  value={server}
+                  onChangeText={setServer}
+                  placeholder={DEFAULT_SERVER_URL}
+                  placeholderTextColor="#9ca3af"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  style={[s.input, s.serverInput]}
+                  accessibilityLabel="Alamat server"
+                />
+                <Text style={s.hint}>Kosongkan untuk memakai server bawaan.</Text>
+              </View>
+            ) : null}
             {onCancel ? <GameButton label="Batal" color={colors.red} onPress={onCancel} /> : null}
           </View>
         </ScrollView>
@@ -76,6 +100,8 @@ const s = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 18, maxWidth: 340 },
   lock: { position: "absolute", right: -2, bottom: -2, backgroundColor: colors.ink, borderRadius: 12, padding: 3 },
   hint: { color: colors.muted, fontSize: 13 },
+  link: { color: colors.white, textDecorationLine: "underline", textAlign: "center", fontWeight: "600" },
+  serverInput: { backgroundColor: colors.white, borderRadius: 8, fontSize: 14 },
   form: { width: 280, gap: 12, marginTop: 8 },
   inputRow: {
     flexDirection: "row",

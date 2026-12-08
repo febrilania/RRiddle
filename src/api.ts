@@ -7,7 +7,7 @@ import { create, fromJson, toJson, type DescMethodUnary, type MessageInitShape }
 import type { GenMessage } from "@bufbuild/protobuf/codegenv2";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import { GameService, type GameState, type Profile } from "./gen/riddle/v1/game_pb";
+import { Category, GameService, type GameState, type Profile } from "./gen/riddle/v1/game_pb";
 
 const PORT = 8080;
 
@@ -23,7 +23,23 @@ function defaultBaseUrl() {
   return `http://${host ?? "localhost"}:${PORT}`;
 }
 
-export const SERVER_URL = defaultBaseUrl();
+export const DEFAULT_SERVER_URL = defaultBaseUrl();
+let serverUrl = DEFAULT_SERVER_URL;
+
+export function getServerUrl() {
+  return serverUrl;
+}
+
+// Lets players point the app at another server without a new build.
+export function setServerUrl(url: string | null | undefined) {
+  serverUrl = normalizeServerUrl(url) || DEFAULT_SERVER_URL;
+}
+
+export function normalizeServerUrl(url: string | null | undefined) {
+  let u = (url ?? "").trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
+  return u;
+}
 
 export class ApiError extends Error {
   constructor(message: string, readonly code: string) {
@@ -40,14 +56,14 @@ async function call<I extends GenMessage<any>, O extends GenMessage<any>>(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   try {
-    res = await fetch(`${SERVER_URL}/${method.parent.typeName}/${method.name}`, {
+    res = await fetch(`${serverUrl}/${method.parent.typeName}/${method.name}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Connect-Protocol-Version": "1" },
       body: JSON.stringify(toJson(method.input, create(method.input, input))),
       signal: controller.signal,
     });
   } catch {
-    throw new ApiError(`Tidak bisa terhubung ke server (${SERVER_URL})`, "unavailable");
+    throw new ApiError(`Tidak bisa terhubung ke server (${serverUrl})`, "unavailable");
   } finally {
     clearTimeout(timer);
   }
@@ -60,10 +76,24 @@ async function call<I extends GenMessage<any>, O extends GenMessage<any>>(
 
 const m = GameService.method;
 
+type ProfileInit = { playerId: string; name: string; avatarId: number };
+
 export const api = {
-  async join(profile: { playerId: string; name: string; avatarId: number }): Promise<GameState> {
-    const res = await call(m.joinQueue, { profile });
+  async join(profile: ProfileInit, category: Category): Promise<GameState> {
+    const res = await call(m.joinQueue, { profile, category });
     return res.state ?? (await api.state(profile.playerId));
+  },
+  async createRoom(profile: ProfileInit, category: Category): Promise<GameState> {
+    const res = await call(m.createRoom, { profile, category });
+    return res.state ?? (await api.state(profile.playerId));
+  },
+  async joinRoom(profile: ProfileInit, code: string): Promise<GameState> {
+    const res = await call(m.joinRoom, { profile, code });
+    return res.state ?? (await api.state(profile.playerId));
+  },
+  async startRoom(playerId: string): Promise<GameState> {
+    const res = await call(m.startRoom, { playerId });
+    return res.state ?? (await api.state(playerId));
   },
   leave: (playerId: string) => call(m.leaveQueue, { playerId }),
   state: (playerId: string) => call(m.getState, { playerId }),
@@ -71,4 +101,5 @@ export const api = {
     call(m.submitAnswer, { playerId, matchId, questionIndex, choiceIndex }),
 };
 
+export { Category };
 export type { GameState, Profile };

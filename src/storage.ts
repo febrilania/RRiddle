@@ -50,3 +50,22 @@ export async function saveProfile(p: LocalProfile) {
     // Storage is best effort; the game still works for this session.
   }
 }
+
+const SERVER_KEY = "rriddle.server.v1";
+
+export async function loadServerUrl(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(SERVER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveServerUrl(url: string) {
+  try {
+    if (url) await AsyncStorage.setItem(SERVER_KEY, url);
+    else await AsyncStorage.removeItem(SERVER_KEY);
+  } catch {
+    // best effort
+  }
+}

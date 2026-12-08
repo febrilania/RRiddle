@@ -1,0 +1,14 @@
+# Render Blueprint: deploys the game server from server/Dockerfile.
+# In Render: New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: rriddle
+    runtime: docker
+    plan: free
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: LOBBY_WAIT
+        value: 15s

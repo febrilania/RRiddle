@@ -14,9 +14,9 @@ const SPOTS = [
   { rank: 3, x: 0.843, top: 0.435 },
 ];
 
-type Props = { match: Match; me: string; diamonds: number; onPlayAgain: () => void; onHome: () => void; busy?: boolean };
+type Props = { match: Match; me: string; diamonds: number; onPlayAgain: () => void; playAgainLabel?: string; onHome: () => void; busy?: boolean };
 
-export default function ResultScreen({ match, me, diamonds, onPlayAgain, onHome, busy }: Props) {
+export default function ResultScreen({ match, me, diamonds, onPlayAgain, playAgainLabel = "Main Lagi", onHome, busy }: Props) {
   const sorted = [...match.players].sort((a, b) => a.rank - b.rank || b.score - a.score);
   const mine = sorted.find((p) => p.id === me);
   const won = mine?.rank === 1;
@@ -72,7 +72,7 @@ export default function ResultScreen({ match, me, diamonds, onPlayAgain, onHome,
 
         <View style={s.buttons}>
           <GameButton label="Beranda" color={colors.purple} onPress={onHome} />
-          <GameButton label="Main Lagi" onPress={onPlayAgain} loading={busy} />
+          <GameButton label={playAgainLabel} onPress={onPlayAgain} loading={busy} />
         </View>
       </ScrollView>
     </Screen>
