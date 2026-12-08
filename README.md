@@ -90,6 +90,17 @@ npx eas-cli build -p android --profile preview
 
 Setelah build selesai, EAS memberi link untuk mengunduh `.apk`. Alamat server juga bisa diganti dari app lewat **Profil → Pengaturan server**, tanpa build ulang.
 
+### Server dari PC sendiri (Cloudflare Tunnel)
+
+Tanpa hosting, server bisa dijalankan di PC lalu dibuka ke internet:
+
+```
+npm run server
+cloudflared tunnel --url http://localhost:8080
+```
+
+`cloudflared` mencetak alamat `https://....trycloudflare.com`. Alamat ini berubah tiap kali tunnel dijalankan ulang, jadi tempel alamat barunya di app lewat **Profil → Pengaturan server**. PC harus tetap menyala selama dipakai main.
+
 ## Mengubah API
 
 Edit `proto/riddle/v1/game.proto`, lalu:
