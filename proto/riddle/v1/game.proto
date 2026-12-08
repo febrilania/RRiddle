@@ -23,6 +23,13 @@ service GameService {
   rpc WatchState(GetStateRequest) returns (stream GameState);
   // Answer the current question. Only the first answer per question counts.
   rpc SubmitAnswer(SubmitAnswerRequest) returns (SubmitAnswerResponse);
+
+  // Private rooms: friends join with a short code, no bots, the host starts
+  // the match once at least two players are in. After a match everyone can
+  // go back to the same room with JoinRoom.
+  rpc CreateRoom(CreateRoomRequest) returns (RoomResponse);
+  rpc JoinRoom(JoinRoomRequest) returns (RoomResponse);
+  rpc StartRoom(StartRoomRequest) returns (RoomResponse);
 }
 
 message Profile {
@@ -34,6 +41,8 @@ message Profile {
 
 message JoinQueueRequest {
   Profile profile = 1;
+  // Question pack; unspecified means general knowledge.
+  Category category = 2;
 }
 
 message JoinQueueResponse {
@@ -61,12 +70,39 @@ message SubmitAnswerResponse {
   bool accepted = 1;
 }
 
+message CreateRoomRequest {
+  Profile profile = 1;
+  Category category = 2;
+}
+
+message JoinRoomRequest {
+  Profile profile = 1;
+  string code = 2;
+}
+
+message StartRoomRequest {
+  string player_id = 1;
+}
+
+message RoomResponse {
+  GameState state = 1;
+}
+
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_GENERAL = 1;
+  CATEGORY_IT = 2;
+  CATEGORY_FOOTBALL = 3;
+}
+
 enum Status {
   STATUS_UNSPECIFIED = 0;
   STATUS_IDLE = 1;
   STATUS_SEARCHING = 2;
   STATUS_PLAYING = 3;
   STATUS_FINISHED = 4;
+  // Waiting in a private room for the host to start.
+  STATUS_IN_ROOM = 5;
 }
 
 enum Phase {
@@ -97,6 +133,16 @@ message Lobby {
   int32 capacity = 2;
   // Milliseconds until the lobby starts and empty seats are filled with bots.
   int32 remaining_ms = 3;
+  Category category = 4;
+}
+
+message Room {
+  string code = 1;
+  string host_id = 2;
+  repeated Player players = 3;
+  Category category = 4;
+  int32 min_players = 5;
+  int32 max_players = 6;
 }
 
 message Question {
@@ -123,10 +169,14 @@ message Match {
   int32 my_points = 11;
   // Diamonds the requesting player earned (FINISHED only).
   int32 reward_diamonds = 12;
+  Category category = 13;
+  // Set when the match was started from a private room.
+  string room_code = 14;
 }
 
 message GameState {
   Status status = 1;
   Lobby lobby = 2;
   Match match = 3;
+  Room room = 4;
 }

@@ -1,5 +1,6 @@
 import { AntDesign } from "@expo/vector-icons";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { categoryLabel } from "../categories";
 import { LOGO, PlayerRow, Screen, Title } from "../components/ui";
 import type { Lobby } from "../gen/riddle/v1/game_pb";
 import { colors } from "../theme";
@@ -21,6 +22,7 @@ export default function FindOppScreen({ lobby, me, onCancel }: Props) {
       <ScrollView contentContainerStyle={s.body}>
         <Text style={s.timer}>{Math.ceil(ms / 1000)}</Text>
         <Title size={30}>Finding Opponent</Title>
+        <Text style={s.category}>{categoryLabel(lobby.category)}</Text>
         <Title size={30}>
           {lobby.players.length}/{lobby.capacity}
         </Title>
@@ -57,4 +59,5 @@ const s = StyleSheet.create({
   },
   slotText: { color: colors.muted, fontWeight: "600" },
   hint: { color: colors.muted, marginTop: 8, textAlign: "center" },
+  category: { color: colors.white, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, fontWeight: "700", overflow: "hidden" },
 });

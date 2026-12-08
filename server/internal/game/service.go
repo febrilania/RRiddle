@@ -22,12 +22,9 @@ var _ riddlev1connect.GameServiceHandler = (*Service)(nil)
 
 func (s *Service) JoinQueue(_ context.Context, req *connect.Request[riddlev1.JoinQueueRequest]) (*connect.Response[riddlev1.JoinQueueResponse], error) {
 	p := req.Msg.GetProfile()
-	st, err := s.Hub.Join(Profile{PlayerID: p.GetPlayerId(), Name: p.GetName(), AvatarID: p.GetAvatarId()})
-	if errors.Is(err, ErrInvalidProfile) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
+	st, err := s.Hub.Join(profile(p), req.Msg.GetCategory())
 	if err != nil {
-		return nil, err
+		return nil, toConnect(err)
 	}
 	return connect.NewResponse(&riddlev1.JoinQueueResponse{State: st}), nil
 }
@@ -70,4 +67,45 @@ func (s *Service) SubmitAnswer(_ context.Context, req *connect.Request[riddlev1.
 		return nil, err
 	}
 	return connect.NewResponse(&riddlev1.SubmitAnswerResponse{Accepted: ok}), nil
+}
+
+func (s *Service) CreateRoom(_ context.Context, req *connect.Request[riddlev1.CreateRoomRequest]) (*connect.Response[riddlev1.RoomResponse], error) {
+	return roomResponse(s.Hub.CreateRoom(profile(req.Msg.GetProfile()), req.Msg.GetCategory()))
+}
+
+func (s *Service) JoinRoom(_ context.Context, req *connect.Request[riddlev1.JoinRoomRequest]) (*connect.Response[riddlev1.RoomResponse], error) {
+	return roomResponse(s.Hub.JoinRoom(profile(req.Msg.GetProfile()), req.Msg.GetCode()))
+}
+
+func (s *Service) StartRoom(_ context.Context, req *connect.Request[riddlev1.StartRoomRequest]) (*connect.Response[riddlev1.RoomResponse], error) {
+	return roomResponse(s.Hub.StartRoom(req.Msg.GetPlayerId()))
+}
+
+func roomResponse(st State, err error) (*connect.Response[riddlev1.RoomResponse], error) {
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return connect.NewResponse(&riddlev1.RoomResponse{State: st}), nil
+}
+
+func profile(p *riddlev1.Profile) Profile {
+	return Profile{PlayerID: p.GetPlayerId(), Name: p.GetName(), AvatarID: p.GetAvatarId()}
+}
+
+// toConnect maps game errors to gRPC status codes.
+func toConnect(err error) error {
+	code := connect.CodeInternal
+	switch {
+	case errors.Is(err, ErrInvalidProfile):
+		code = connect.CodeInvalidArgument
+	case errors.Is(err, ErrRoomNotFound):
+		code = connect.CodeNotFound
+	case errors.Is(err, ErrRoomFull):
+		code = connect.CodeResourceExhausted
+	case errors.Is(err, ErrNotHost):
+		code = connect.CodePermissionDenied
+	case errors.Is(err, ErrNotInRoom), errors.Is(err, ErrNotEnoughPlayers), errors.Is(err, ErrNotInMatch):
+		code = connect.CodeFailedPrecondition
+	}
+	return connect.NewError(code, err)
 }

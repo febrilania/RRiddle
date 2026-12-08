@@ -8,6 +8,7 @@ import { colors } from "../theme";
 import FindOppScreen from "./FindOppScreen";
 import QuizScreen from "./QuizScreen";
 import ResultScreen from "./ResultScreen";
+import RoomScreen from "./RoomScreen";
 
 type Props = {
   profile: LocalProfile;
@@ -25,6 +26,8 @@ export default function GameScreen({ profile, initial, onExit, onReward }: Props
   const [offline, setOffline] = useState(false);
   const [pending, setPending] = useState<{ key: string; choice: number } | null>(null);
   const [rejoining, setRejoining] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [roomError, setRoomError] = useState<string | null>(null);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -78,12 +81,32 @@ export default function GameScreen({ profile, initial, onExit, onReward }: Props
     api.answer(me, match.id, match.questionIndex, choice).catch(() => setPending(null));
   };
 
-  const playAgain = async () => {
-    setRejoining(true);
+  const startRoom = async () => {
+    setRoomError(null);
+    setStarting(true);
     try {
-      setState(await api.join({ playerId: me, name: profile.name, avatarId: profile.avatarId }));
+      setState(await api.startRoom(me));
     } catch (e) {
-      setOffline(e instanceof ApiError);
+      setRoomError(e instanceof ApiError ? e.message : "Gagal memulai");
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  // Room matches go back to the same room; public ones queue again in the
+  // same category.
+  const playAgain = async () => {
+    if (!match) return;
+    setRejoining(true);
+    const who = { playerId: me, name: profile.name, avatarId: profile.avatarId };
+    try {
+      setState(match.roomCode ? await api.joinRoom(who, match.roomCode) : await api.join(who, match.category));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "not_found") {
+        onExit(); // the room is gone
+        return;
+      }
+      setOffline(e instanceof ApiError && e.code === "unavailable");
     } finally {
       setRejoining(false);
     }
@@ -98,6 +121,10 @@ export default function GameScreen({ profile, initial, onExit, onReward }: Props
         <GameButton label="Kembali ke Beranda" color={colors.red} onPress={leave} />
       </Screen>
     );
+  }
+
+  if (state.status === Status.IN_ROOM && state.room) {
+    return <RoomScreen room={state.room} me={me} onStart={startRoom} onLeave={leave} starting={starting} error={roomError} />;
   }
 
   if (state.status === Status.SEARCHING && state.lobby) {
@@ -124,6 +151,7 @@ export default function GameScreen({ profile, initial, onExit, onReward }: Props
         me={me}
         diamonds={profile.diamonds}
         onPlayAgain={playAgain}
+        playAgainLabel={match.roomCode ? "Kembali ke Room" : "Main Lagi"}
         onHome={onExit}
         busy={rejoining}
       />

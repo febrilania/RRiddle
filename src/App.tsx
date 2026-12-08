@@ -2,7 +2,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, BackHandler } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { api, ApiError } from "./api";
+import { api, ApiError, Category, normalizeServerUrl, setServerUrl } from "./api";
 import { Screen } from "./components/ui";
 import type { GameState } from "./gen/riddle/v1/game_pb";
 import AvatarShopScreen from "./screens/AvatarShopScreen";
@@ -10,10 +10,11 @@ import BuyDiamondScreen from "./screens/BuyDiamondScreen";
 import GameScreen from "./screens/GameScreen";
 import HomeScreen from "./screens/HomeScreen";
 import ProfileScreen from "./screens/ProfileScreen";
-import { loadProfile, newProfile, saveProfile, type LocalProfile } from "./storage";
+import RoomMenuScreen from "./screens/RoomMenuScreen";
+import { loadProfile, loadServerUrl, newProfile, saveProfile, saveServerUrl, type LocalProfile } from "./storage";
 import { colors } from "./theme";
 
-type Route = "profile" | "home" | "shop" | "diamonds" | "game";
+type Route = "profile" | "home" | "shop" | "diamonds" | "room" | "game";
 
 export default function App() {
   const [profile, setProfile] = useState<LocalProfile | null>(null);
@@ -21,9 +22,15 @@ export default function App() {
   const [game, setGame] = useState<GameState | null>(null);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [customServer, setCustomServer] = useState("");
+  const [category, setCategory] = useState<Category>(Category.GENERAL);
+  const [roomBusy, setRoomBusy] = useState<"create" | "join" | null>(null);
+  const [roomError, setRoomError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadProfile().then((p) => {
+    Promise.all([loadProfile(), loadServerUrl()]).then(([p, server]) => {
+      setCustomServer(server ?? "");
+      setServerUrl(server);
       const loaded = p ?? newProfile();
       setProfile(loaded);
       setRoute(loaded.name ? "home" : "profile");
@@ -74,11 +81,27 @@ export default function App() {
     );
   }
 
+  const me = { playerId: profile.playerId, name: profile.name, avatarId: profile.avatarId };
+
+  const enterRoom = async (kind: "create" | "join", code = "") => {
+    setRoomError(null);
+    setRoomBusy(kind);
+    try {
+      const st = kind === "create" ? await api.createRoom(me, category) : await api.joinRoom(me, code);
+      setGame(st);
+      setRoute("game");
+    } catch (e) {
+      setRoomError(e instanceof ApiError ? e.message : "Gagal masuk ke room");
+    } finally {
+      setRoomBusy(null);
+    }
+  };
+
   const play = async () => {
     setError(null);
     setJoining(true);
     try {
-      const st = await api.join({ playerId: profile.playerId, name: profile.name, avatarId: profile.avatarId });
+      const st = await api.join(me, category);
       setGame(st);
       setRoute("game");
     } catch (e) {
@@ -94,7 +117,12 @@ export default function App() {
       screen = (
         <ProfileScreen
           profile={profile}
-          onSave={(name, avatarId) => {
+          serverUrl={customServer}
+          onSave={(name, avatarId, server) => {
+            const url = normalizeServerUrl(server);
+            setCustomServer(url);
+            setServerUrl(url);
+            saveServerUrl(url);
             update((p) => ({ ...p, name, avatarId }));
             setRoute("home");
           }}
@@ -131,6 +159,19 @@ export default function App() {
         />
       );
       break;
+    case "room":
+      screen = (
+        <RoomMenuScreen
+          category={category}
+          onCategory={setCategory}
+          onCreate={() => enterRoom("create")}
+          onJoin={(code) => enterRoom("join", code)}
+          onClose={() => setRoute("home")}
+          busy={roomBusy}
+          error={roomError}
+        />
+      );
+      break;
     case "game":
       screen = game ? <GameScreen profile={profile} initial={game} onExit={exitGame} onReward={onReward} /> : null;
       break;
@@ -139,6 +180,12 @@ export default function App() {
         <HomeScreen
           profile={profile}
           onPlay={play}
+          onRoom={() => {
+            setRoomError(null);
+            setRoute("room");
+          }}
+          category={category}
+          onCategory={setCategory}
           joining={joining}
           error={error}
           onEditProfile={() => setRoute("profile")}

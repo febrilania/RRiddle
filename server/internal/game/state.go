@@ -10,13 +10,14 @@ import (
 type State = *riddlev1.GameState
 
 func (h *Hub) state(playerID string, now time.Time) State {
-	for _, p := range h.lobby.players {
-		if p.id == playerID {
+	for cat, l := range h.lobbies {
+		if findPlayer(l.players, playerID) != nil {
 			lobby := &riddlev1.Lobby{
 				Capacity:    int32(h.cfg.LobbyCapacity),
-				RemainingMs: msUntil(now, h.lobby.deadline),
+				RemainingMs: msUntil(now, l.deadline),
+				Category:    cat,
 			}
-			for _, lp := range h.lobby.players {
+			for _, lp := range l.players {
 				lobby.Players = append(lobby.Players, &riddlev1.Player{Id: lp.id, Name: lp.name, AvatarId: lp.avatarID})
 			}
 			return &riddlev1.GameState{Status: riddlev1.Status_STATUS_SEARCHING, Lobby: lobby}
@@ -24,6 +25,9 @@ func (h *Hub) state(playerID string, now time.Time) State {
 	}
 	m := h.byPlayer[playerID]
 	if m == nil {
+		if r := h.inRoom[playerID]; r != nil {
+			return h.roomState(r)
+		}
 		return &riddlev1.GameState{Status: riddlev1.Status_STATUS_IDLE}
 	}
 
@@ -37,6 +41,8 @@ func (h *Hub) state(playerID string, now time.Time) State {
 		PhaseDurationMs: int32(m.phaseEnds.Sub(m.phaseStart).Milliseconds()),
 		CorrectIndex:    -1,
 		MyChoice:        -1,
+		Category:        m.category,
+		RoomCode:        m.roomCode,
 	}
 	for _, p := range m.players {
 		a, answered := p.answers[m.qIndex]
@@ -77,6 +83,17 @@ func (h *Hub) state(playerID string, now time.Time) State {
 		}
 	}
 	return &riddlev1.GameState{Status: status, Match: out}
+}
+
+func (h *Hub) roomState(r *room) State {
+	out := &riddlev1.Room{
+		Code: r.code, HostId: r.host(), Category: r.category,
+		MinPlayers: int32(h.cfg.RoomMinPlayers), MaxPlayers: int32(h.cfg.RoomMaxPlayers),
+	}
+	for _, p := range r.players {
+		out.Players = append(out.Players, &riddlev1.Player{Id: p.id, Name: p.name, AvatarId: p.avatarID})
+	}
+	return &riddlev1.GameState{Status: riddlev1.Status_STATUS_IN_ROOM, Room: out}
 }
 
 func phaseToProto(p Phase) riddlev1.Phase {

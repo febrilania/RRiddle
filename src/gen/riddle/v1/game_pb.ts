@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file riddle/v1/game.proto.
  */
 export const file_riddle_v1_game: GenFile = /*@__PURE__*/
-  fileDesc("ChRyaWRkbGUvdjEvZ2FtZS5wcm90bxIJcmlkZGxlLnYxIj0KB1Byb2ZpbGUSEQoJcGxheWVyX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSEQoJYXZhdGFyX2lkGAMgASgFIjcKEEpvaW5RdWV1ZVJlcXVlc3QSIwoHcHJvZmlsZRgBIAEoCzISLnJpZGRsZS52MS5Qcm9maWxlIjgKEUpvaW5RdWV1ZVJlc3BvbnNlEiMKBXN0YXRlGAEgASgLMhQucmlkZGxlLnYxLkdhbWVTdGF0ZSImChFMZWF2ZVF1ZXVlUmVxdWVzdBIRCglwbGF5ZXJfaWQYASABKAkiFAoSTGVhdmVRdWV1ZVJlc3BvbnNlIiQKD0dldFN0YXRlUmVxdWVzdBIRCglwbGF5ZXJfaWQYASABKAkiaAoTU3VibWl0QW5zd2VyUmVxdWVzdBIRCglwbGF5ZXJfaWQYASABKAkSEAoIbWF0Y2hfaWQYAiABKAkSFgoOcXVlc3Rpb25faW5kZXgYAyABKAUSFAoMY2hvaWNlX2luZGV4GAQgASgFIigKFFN1Ym1pdEFuc3dlclJlc3BvbnNlEhAKCGFjY2VwdGVkGAEgASgIIn8KBlBsYXllchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCWF2YXRhcl9pZBgDIAEoBRILCgNib3QYBCABKAgSDQoFc2NvcmUYBSABKAUSDAoEcmFuaxgGIAEoBRIQCghhbnN3ZXJlZBgHIAEoCBIMCgRsZWZ0GAggASgIIlMKBUxvYmJ5EiIKB3BsYXllcnMYASADKAsyES5yaWRkbGUudjEuUGxheWVyEhAKCGNhcGFjaXR5GAIgASgFEhQKDHJlbWFpbmluZ19tcxgDIAEoBSI7CghRdWVzdGlvbhIMCgR0ZXh0GAEgASgJEg8KB2Nob2ljZXMYAiADKAkSEAoIY2F0ZWdvcnkYAyABKAkitwIKBU1hdGNoEgoKAmlkGAEgASgJEiIKB3BsYXllcnMYAiADKAsyES5yaWRkbGUudjEuUGxheWVyEh8KBXBoYXNlGAMgASgOMhAucmlkZGxlLnYxLlBoYXNlEhYKDnF1ZXN0aW9uX2luZGV4GAQgASgFEhcKD3RvdGFsX3F1ZXN0aW9ucxgFIAEoBRIlCghxdWVzdGlvbhgGIAEoCzITLnJpZGRsZS52MS5RdWVzdGlvbhIUCgxyZW1haW5pbmdfbXMYByABKAUSGQoRcGhhc2VfZHVyYXRpb25fbXMYCCABKAUSFQoNY29ycmVjdF9pbmRleBgJIAEoBRIRCglteV9jaG9pY2UYCiABKAUSEQoJbXlfcG9pbnRzGAsgASgFEhcKD3Jld2FyZF9kaWFtb25kcxgMIAEoBSJwCglHYW1lU3RhdGUSIQoGc3RhdHVzGAEgASgOMhEucmlkZGxlLnYxLlN0YXR1cxIfCgVsb2JieRgCIAEoCzIQLnJpZGRsZS52MS5Mb2JieRIfCgVtYXRjaBgDIAEoCzIQLnJpZGRsZS52MS5NYXRjaCpwCgZTdGF0dXMSFgoSU1RBVFVTX1VOU1BFQ0lGSUVEEAASDwoLU1RBVFVTX0lETEUQARIUChBTVEFUVVNfU0VBUkNISU5HEAISEgoOU1RBVFVTX1BMQVlJTkcQAxITCg9TVEFUVVNfRklOSVNIRUQQBCpsCgVQaGFzZRIVChFQSEFTRV9VTlNQRUNJRklFRBAAEhIKDlBIQVNFX1NUQVJUSU5HEAESEgoOUEhBU0VfUVVFU1RJT04QAhIQCgxQSEFTRV9SRVZFQUwQAxISCg5QSEFTRV9GSU5JU0hFRBAEMvECCgtHYW1lU2VydmljZRJGCglKb2luUXVldWUSGy5yaWRkbGUudjEuSm9pblF1ZXVlUmVxdWVzdBocLnJpZGRsZS52MS5Kb2luUXVldWVSZXNwb25zZRJJCgpMZWF2ZVF1ZXVlEhwucmlkZGxlLnYxLkxlYXZlUXVldWVSZXF1ZXN0Gh0ucmlkZGxlLnYxLkxlYXZlUXVldWVSZXNwb25zZRI8CghHZXRTdGF0ZRIaLnJpZGRsZS52MS5HZXRTdGF0ZVJlcXVlc3QaFC5yaWRkbGUudjEuR2FtZVN0YXRlEkAKCldhdGNoU3RhdGUSGi5yaWRkbGUudjEuR2V0U3RhdGVSZXF1ZXN0GhQucmlkZGxlLnYxLkdhbWVTdGF0ZTABEk8KDFN1Ym1pdEFuc3dlchIeLnJpZGRsZS52MS5TdWJtaXRBbnN3ZXJSZXF1ZXN0Gh8ucmlkZGxlLnYxLlN1Ym1pdEFuc3dlclJlc3BvbnNlQj1aO2dpdGh1Yi5jb20vZmVicmlsYW5pYS9SUmlkZGxlL3NlcnZlci9nZW4vcmlkZGxlL3YxO3JpZGRsZXYxYgZwcm90bzM");
+  fileDesc("ChRyaWRkbGUvdjEvZ2FtZS5wcm90bxIJcmlkZGxlLnYxIj0KB1Byb2ZpbGUSEQoJcGxheWVyX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSEQoJYXZhdGFyX2lkGAMgASgFIl4KEEpvaW5RdWV1ZVJlcXVlc3QSIwoHcHJvZmlsZRgBIAEoCzISLnJpZGRsZS52MS5Qcm9maWxlEiUKCGNhdGVnb3J5GAIgASgOMhMucmlkZGxlLnYxLkNhdGVnb3J5IjgKEUpvaW5RdWV1ZVJlc3BvbnNlEiMKBXN0YXRlGAEgASgLMhQucmlkZGxlLnYxLkdhbWVTdGF0ZSImChFMZWF2ZVF1ZXVlUmVxdWVzdBIRCglwbGF5ZXJfaWQYASABKAkiFAoSTGVhdmVRdWV1ZVJlc3BvbnNlIiQKD0dldFN0YXRlUmVxdWVzdBIRCglwbGF5ZXJfaWQYASABKAkiaAoTU3VibWl0QW5zd2VyUmVxdWVzdBIRCglwbGF5ZXJfaWQYASABKAkSEAoIbWF0Y2hfaWQYAiABKAkSFgoOcXVlc3Rpb25faW5kZXgYAyABKAUSFAoMY2hvaWNlX2luZGV4GAQgASgFIigKFFN1Ym1pdEFuc3dlclJlc3BvbnNlEhAKCGFjY2VwdGVkGAEgASgIIl8KEUNyZWF0ZVJvb21SZXF1ZXN0EiMKB3Byb2ZpbGUYASABKAsyEi5yaWRkbGUudjEuUHJvZmlsZRIlCghjYXRlZ29yeRgCIAEoDjITLnJpZGRsZS52MS5DYXRlZ29yeSJECg9Kb2luUm9vbVJlcXVlc3QSIwoHcHJvZmlsZRgBIAEoCzISLnJpZGRsZS52MS5Qcm9maWxlEgwKBGNvZGUYAiABKAkiJQoQU3RhcnRSb29tUmVxdWVzdBIRCglwbGF5ZXJfaWQYASABKAkiMwoMUm9vbVJlc3BvbnNlEiMKBXN0YXRlGAEgASgLMhQucmlkZGxlLnYxLkdhbWVTdGF0ZSJ/CgZQbGF5ZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIRCglhdmF0YXJfaWQYAyABKAUSCwoDYm90GAQgASgIEg0KBXNjb3JlGAUgASgFEgwKBHJhbmsYBiABKAUSEAoIYW5zd2VyZWQYByABKAgSDAoEbGVmdBgIIAEoCCJ6CgVMb2JieRIiCgdwbGF5ZXJzGAEgAygLMhEucmlkZGxlLnYxLlBsYXllchIQCghjYXBhY2l0eRgCIAEoBRIUCgxyZW1haW5pbmdfbXMYAyABKAUSJQoIY2F0ZWdvcnkYBCABKA4yEy5yaWRkbGUudjEuQ2F0ZWdvcnkimgEKBFJvb20SDAoEY29kZRgBIAEoCRIPCgdob3N0X2lkGAIgASgJEiIKB3BsYXllcnMYAyADKAsyES5yaWRkbGUudjEuUGxheWVyEiUKCGNhdGVnb3J5GAQgASgOMhMucmlkZGxlLnYxLkNhdGVnb3J5EhMKC21pbl9wbGF5ZXJzGAUgASgFEhMKC21heF9wbGF5ZXJzGAYgASgFIjsKCFF1ZXN0aW9uEgwKBHRleHQYASABKAkSDwoHY2hvaWNlcxgCIAMoCRIQCghjYXRlZ29yeRgDIAEoCSLxAgoFTWF0Y2gSCgoCaWQYASABKAkSIgoHcGxheWVycxgCIAMoCzIRLnJpZGRsZS52MS5QbGF5ZXISHwoFcGhhc2UYAyABKA4yEC5yaWRkbGUudjEuUGhhc2USFgoOcXVlc3Rpb25faW5kZXgYBCABKAUSFwoPdG90YWxfcXVlc3Rpb25zGAUgASgFEiUKCHF1ZXN0aW9uGAYgASgLMhMucmlkZGxlLnYxLlF1ZXN0aW9uEhQKDHJlbWFpbmluZ19tcxgHIAEoBRIZChFwaGFzZV9kdXJhdGlvbl9tcxgIIAEoBRIVCg1jb3JyZWN0X2luZGV4GAkgASgFEhEKCW15X2Nob2ljZRgKIAEoBRIRCglteV9wb2ludHMYCyABKAUSFwoPcmV3YXJkX2RpYW1vbmRzGAwgASgFEiUKCGNhdGVnb3J5GA0gASgOMhMucmlkZGxlLnYxLkNhdGVnb3J5EhEKCXJvb21fY29kZRgOIAEoCSKPAQoJR2FtZVN0YXRlEiEKBnN0YXR1cxgBIAEoDjIRLnJpZGRsZS52MS5TdGF0dXMSHwoFbG9iYnkYAiABKAsyEC5yaWRkbGUudjEuTG9iYnkSHwoFbWF0Y2gYAyABKAsyEC5yaWRkbGUudjEuTWF0Y2gSHQoEcm9vbRgEIAEoCzIPLnJpZGRsZS52MS5Sb29tKmIKCENhdGVnb3J5EhgKFENBVEVHT1JZX1VOU1BFQ0lGSUVEEAASFAoQQ0FURUdPUllfR0VORVJBTBABEg8KC0NBVEVHT1JZX0lUEAISFQoRQ0FURUdPUllfRk9PVEJBTEwQAyqEAQoGU3RhdHVzEhYKElNUQVRVU19VTlNQRUNJRklFRBAAEg8KC1NUQVRVU19JRExFEAESFAoQU1RBVFVTX1NFQVJDSElORxACEhIKDlNUQVRVU19QTEFZSU5HEAMSEwoPU1RBVFVTX0ZJTklTSEVEEAQSEgoOU1RBVFVTX0lOX1JPT00QBSpsCgVQaGFzZRIVChFQSEFTRV9VTlNQRUNJRklFRBAAEhIKDlBIQVNFX1NUQVJUSU5HEAESEgoOUEhBU0VfUVVFU1RJT04QAhIQCgxQSEFTRV9SRVZFQUwQAxISCg5QSEFTRV9GSU5JU0hFRBAEMroECgtHYW1lU2VydmljZRJGCglKb2luUXVldWUSGy5yaWRkbGUudjEuSm9pblF1ZXVlUmVxdWVzdBocLnJpZGRsZS52MS5Kb2luUXVldWVSZXNwb25zZRJJCgpMZWF2ZVF1ZXVlEhwucmlkZGxlLnYxLkxlYXZlUXVldWVSZXF1ZXN0Gh0ucmlkZGxlLnYxLkxlYXZlUXVldWVSZXNwb25zZRI8CghHZXRTdGF0ZRIaLnJpZGRsZS52MS5HZXRTdGF0ZVJlcXVlc3QaFC5yaWRkbGUudjEuR2FtZVN0YXRlEkAKCldhdGNoU3RhdGUSGi5yaWRkbGUudjEuR2V0U3RhdGVSZXF1ZXN0GhQucmlkZGxlLnYxLkdhbWVTdGF0ZTABEk8KDFN1Ym1pdEFuc3dlchIeLnJpZGRsZS52MS5TdWJtaXRBbnN3ZXJSZXF1ZXN0Gh8ucmlkZGxlLnYxLlN1Ym1pdEFuc3dlclJlc3BvbnNlEkMKCkNyZWF0ZVJvb20SHC5yaWRkbGUudjEuQ3JlYXRlUm9vbVJlcXVlc3QaFy5yaWRkbGUudjEuUm9vbVJlc3BvbnNlEj8KCEpvaW5Sb29tEhoucmlkZGxlLnYxLkpvaW5Sb29tUmVxdWVzdBoXLnJpZGRsZS52MS5Sb29tUmVzcG9uc2USQQoJU3RhcnRSb29tEhsucmlkZGxlLnYxLlN0YXJ0Um9vbVJlcXVlc3QaFy5yaWRkbGUudjEuUm9vbVJlc3BvbnNlQj1aO2dpdGh1Yi5jb20vZmVicmlsYW5pYS9SUmlkZGxlL3NlcnZlci9nZW4vcmlkZGxlL3YxO3JpZGRsZXYxYgZwcm90bzM");
 
 /**
  * @generated from message riddle.v1.Profile
@@ -49,6 +49,13 @@ export type JoinQueueRequest = Message<"riddle.v1.JoinQueueRequest"> & {
    * @generated from field: riddle.v1.Profile profile = 1;
    */
   profile?: Profile | undefined;
+
+  /**
+   * Question pack; unspecified means general knowledge.
+   *
+   * @generated from field: riddle.v1.Category category = 2;
+   */
+  category: Category;
 };
 
 /**
@@ -172,6 +179,84 @@ export const SubmitAnswerResponseSchema: GenMessage<SubmitAnswerResponse> = /*@_
   messageDesc(file_riddle_v1_game, 7);
 
 /**
+ * @generated from message riddle.v1.CreateRoomRequest
+ */
+export type CreateRoomRequest = Message<"riddle.v1.CreateRoomRequest"> & {
+  /**
+   * @generated from field: riddle.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+
+  /**
+   * @generated from field: riddle.v1.Category category = 2;
+   */
+  category: Category;
+};
+
+/**
+ * Describes the message riddle.v1.CreateRoomRequest.
+ * Use `create(CreateRoomRequestSchema)` to create a new message.
+ */
+export const CreateRoomRequestSchema: GenMessage<CreateRoomRequest> = /*@__PURE__*/
+  messageDesc(file_riddle_v1_game, 8);
+
+/**
+ * @generated from message riddle.v1.JoinRoomRequest
+ */
+export type JoinRoomRequest = Message<"riddle.v1.JoinRoomRequest"> & {
+  /**
+   * @generated from field: riddle.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+
+  /**
+   * @generated from field: string code = 2;
+   */
+  code: string;
+};
+
+/**
+ * Describes the message riddle.v1.JoinRoomRequest.
+ * Use `create(JoinRoomRequestSchema)` to create a new message.
+ */
+export const JoinRoomRequestSchema: GenMessage<JoinRoomRequest> = /*@__PURE__*/
+  messageDesc(file_riddle_v1_game, 9);
+
+/**
+ * @generated from message riddle.v1.StartRoomRequest
+ */
+export type StartRoomRequest = Message<"riddle.v1.StartRoomRequest"> & {
+  /**
+   * @generated from field: string player_id = 1;
+   */
+  playerId: string;
+};
+
+/**
+ * Describes the message riddle.v1.StartRoomRequest.
+ * Use `create(StartRoomRequestSchema)` to create a new message.
+ */
+export const StartRoomRequestSchema: GenMessage<StartRoomRequest> = /*@__PURE__*/
+  messageDesc(file_riddle_v1_game, 10);
+
+/**
+ * @generated from message riddle.v1.RoomResponse
+ */
+export type RoomResponse = Message<"riddle.v1.RoomResponse"> & {
+  /**
+   * @generated from field: riddle.v1.GameState state = 1;
+   */
+  state?: GameState | undefined;
+};
+
+/**
+ * Describes the message riddle.v1.RoomResponse.
+ * Use `create(RoomResponseSchema)` to create a new message.
+ */
+export const RoomResponseSchema: GenMessage<RoomResponse> = /*@__PURE__*/
+  messageDesc(file_riddle_v1_game, 11);
+
+/**
  * @generated from message riddle.v1.Player
  */
 export type Player = Message<"riddle.v1.Player"> & {
@@ -225,7 +310,7 @@ export type Player = Message<"riddle.v1.Player"> & {
  * Use `create(PlayerSchema)` to create a new message.
  */
 export const PlayerSchema: GenMessage<Player> = /*@__PURE__*/
-  messageDesc(file_riddle_v1_game, 8);
+  messageDesc(file_riddle_v1_game, 12);
 
 /**
  * @generated from message riddle.v1.Lobby
@@ -247,6 +332,11 @@ export type Lobby = Message<"riddle.v1.Lobby"> & {
    * @generated from field: int32 remaining_ms = 3;
    */
   remainingMs: number;
+
+  /**
+   * @generated from field: riddle.v1.Category category = 4;
+   */
+  category: Category;
 };
 
 /**
@@ -254,7 +344,49 @@ export type Lobby = Message<"riddle.v1.Lobby"> & {
  * Use `create(LobbySchema)` to create a new message.
  */
 export const LobbySchema: GenMessage<Lobby> = /*@__PURE__*/
-  messageDesc(file_riddle_v1_game, 9);
+  messageDesc(file_riddle_v1_game, 13);
+
+/**
+ * @generated from message riddle.v1.Room
+ */
+export type Room = Message<"riddle.v1.Room"> & {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string host_id = 2;
+   */
+  hostId: string;
+
+  /**
+   * @generated from field: repeated riddle.v1.Player players = 3;
+   */
+  players: Player[];
+
+  /**
+   * @generated from field: riddle.v1.Category category = 4;
+   */
+  category: Category;
+
+  /**
+   * @generated from field: int32 min_players = 5;
+   */
+  minPlayers: number;
+
+  /**
+   * @generated from field: int32 max_players = 6;
+   */
+  maxPlayers: number;
+};
+
+/**
+ * Describes the message riddle.v1.Room.
+ * Use `create(RoomSchema)` to create a new message.
+ */
+export const RoomSchema: GenMessage<Room> = /*@__PURE__*/
+  messageDesc(file_riddle_v1_game, 14);
 
 /**
  * @generated from message riddle.v1.Question
@@ -281,7 +413,7 @@ export type Question = Message<"riddle.v1.Question"> & {
  * Use `create(QuestionSchema)` to create a new message.
  */
 export const QuestionSchema: GenMessage<Question> = /*@__PURE__*/
-  messageDesc(file_riddle_v1_game, 10);
+  messageDesc(file_riddle_v1_game, 15);
 
 /**
  * @generated from message riddle.v1.Match
@@ -356,6 +488,18 @@ export type Match = Message<"riddle.v1.Match"> & {
    * @generated from field: int32 reward_diamonds = 12;
    */
   rewardDiamonds: number;
+
+  /**
+   * @generated from field: riddle.v1.Category category = 13;
+   */
+  category: Category;
+
+  /**
+   * Set when the match was started from a private room.
+   *
+   * @generated from field: string room_code = 14;
+   */
+  roomCode: string;
 };
 
 /**
@@ -363,7 +507,7 @@ export type Match = Message<"riddle.v1.Match"> & {
  * Use `create(MatchSchema)` to create a new message.
  */
 export const MatchSchema: GenMessage<Match> = /*@__PURE__*/
-  messageDesc(file_riddle_v1_game, 11);
+  messageDesc(file_riddle_v1_game, 16);
 
 /**
  * @generated from message riddle.v1.GameState
@@ -383,6 +527,11 @@ export type GameState = Message<"riddle.v1.GameState"> & {
    * @generated from field: riddle.v1.Match match = 3;
    */
   match?: Match | undefined;
+
+  /**
+   * @generated from field: riddle.v1.Room room = 4;
+   */
+  room?: Room | undefined;
 };
 
 /**
@@ -390,7 +539,38 @@ export type GameState = Message<"riddle.v1.GameState"> & {
  * Use `create(GameStateSchema)` to create a new message.
  */
 export const GameStateSchema: GenMessage<GameState> = /*@__PURE__*/
-  messageDesc(file_riddle_v1_game, 12);
+  messageDesc(file_riddle_v1_game, 17);
+
+/**
+ * @generated from enum riddle.v1.Category
+ */
+export enum Category {
+  /**
+   * @generated from enum value: CATEGORY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CATEGORY_GENERAL = 1;
+   */
+  GENERAL = 1,
+
+  /**
+   * @generated from enum value: CATEGORY_IT = 2;
+   */
+  IT = 2,
+
+  /**
+   * @generated from enum value: CATEGORY_FOOTBALL = 3;
+   */
+  FOOTBALL = 3,
+}
+
+/**
+ * Describes the enum riddle.v1.Category.
+ */
+export const CategorySchema: GenEnum<Category> = /*@__PURE__*/
+  enumDesc(file_riddle_v1_game, 0);
 
 /**
  * @generated from enum riddle.v1.Status
@@ -420,13 +600,20 @@ export enum Status {
    * @generated from enum value: STATUS_FINISHED = 4;
    */
   FINISHED = 4,
+
+  /**
+   * Waiting in a private room for the host to start.
+   *
+   * @generated from enum value: STATUS_IN_ROOM = 5;
+   */
+  IN_ROOM = 5,
 }
 
 /**
  * Describes the enum riddle.v1.Status.
  */
 export const StatusSchema: GenEnum<Status> = /*@__PURE__*/
-  enumDesc(file_riddle_v1_game, 0);
+  enumDesc(file_riddle_v1_game, 1);
 
 /**
  * @generated from enum riddle.v1.Phase
@@ -466,7 +653,7 @@ export enum Phase {
  * Describes the enum riddle.v1.Phase.
  */
 export const PhaseSchema: GenEnum<Phase> = /*@__PURE__*/
-  enumDesc(file_riddle_v1_game, 1);
+  enumDesc(file_riddle_v1_game, 2);
 
 /**
  * GameService runs Resonance Riddle: matchmaking (humans first, bots fill
@@ -530,6 +717,34 @@ export const GameService: GenService<{
     methodKind: "unary";
     input: typeof SubmitAnswerRequestSchema;
     output: typeof SubmitAnswerResponseSchema;
+  },
+  /**
+   * Private rooms: friends join with a short code, no bots, the host starts
+   * the match once at least two players are in. After a match everyone can
+   * go back to the same room with JoinRoom.
+   *
+   * @generated from rpc riddle.v1.GameService.CreateRoom
+   */
+  createRoom: {
+    methodKind: "unary";
+    input: typeof CreateRoomRequestSchema;
+    output: typeof RoomResponseSchema;
+  },
+  /**
+   * @generated from rpc riddle.v1.GameService.JoinRoom
+   */
+  joinRoom: {
+    methodKind: "unary";
+    input: typeof JoinRoomRequestSchema;
+    output: typeof RoomResponseSchema;
+  },
+  /**
+   * @generated from rpc riddle.v1.GameService.StartRoom
+   */
+  startRoom: {
+    methodKind: "unary";
+    input: typeof StartRoomRequestSchema;
+    output: typeof RoomResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_riddle_v1_game, 0);

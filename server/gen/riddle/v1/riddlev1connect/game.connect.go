@@ -44,6 +44,12 @@ const (
 	// GameServiceSubmitAnswerProcedure is the fully-qualified name of the GameService's SubmitAnswer
 	// RPC.
 	GameServiceSubmitAnswerProcedure = "/riddle.v1.GameService/SubmitAnswer"
+	// GameServiceCreateRoomProcedure is the fully-qualified name of the GameService's CreateRoom RPC.
+	GameServiceCreateRoomProcedure = "/riddle.v1.GameService/CreateRoom"
+	// GameServiceJoinRoomProcedure is the fully-qualified name of the GameService's JoinRoom RPC.
+	GameServiceJoinRoomProcedure = "/riddle.v1.GameService/JoinRoom"
+	// GameServiceStartRoomProcedure is the fully-qualified name of the GameService's StartRoom RPC.
+	GameServiceStartRoomProcedure = "/riddle.v1.GameService/StartRoom"
 )
 
 // GameServiceClient is a client for the riddle.v1.GameService service.
@@ -60,6 +66,12 @@ type GameServiceClient interface {
 	WatchState(context.Context, *connect.Request[v1.GetStateRequest]) (*connect.ServerStreamForClient[v1.GameState], error)
 	// Answer the current question. Only the first answer per question counts.
 	SubmitAnswer(context.Context, *connect.Request[v1.SubmitAnswerRequest]) (*connect.Response[v1.SubmitAnswerResponse], error)
+	// Private rooms: friends join with a short code, no bots, the host starts
+	// the match once at least two players are in. After a match everyone can
+	// go back to the same room with JoinRoom.
+	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.RoomResponse], error)
+	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.RoomResponse], error)
+	StartRoom(context.Context, *connect.Request[v1.StartRoomRequest]) (*connect.Response[v1.RoomResponse], error)
 }
 
 // NewGameServiceClient constructs a client for the riddle.v1.GameService service. By default, it
@@ -103,6 +115,24 @@ func NewGameServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(gameServiceMethods.ByName("SubmitAnswer")),
 			connect.WithClientOptions(opts...),
 		),
+		createRoom: connect.NewClient[v1.CreateRoomRequest, v1.RoomResponse](
+			httpClient,
+			baseURL+GameServiceCreateRoomProcedure,
+			connect.WithSchema(gameServiceMethods.ByName("CreateRoom")),
+			connect.WithClientOptions(opts...),
+		),
+		joinRoom: connect.NewClient[v1.JoinRoomRequest, v1.RoomResponse](
+			httpClient,
+			baseURL+GameServiceJoinRoomProcedure,
+			connect.WithSchema(gameServiceMethods.ByName("JoinRoom")),
+			connect.WithClientOptions(opts...),
+		),
+		startRoom: connect.NewClient[v1.StartRoomRequest, v1.RoomResponse](
+			httpClient,
+			baseURL+GameServiceStartRoomProcedure,
+			connect.WithSchema(gameServiceMethods.ByName("StartRoom")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -113,6 +143,9 @@ type gameServiceClient struct {
 	getState     *connect.Client[v1.GetStateRequest, v1.GameState]
 	watchState   *connect.Client[v1.GetStateRequest, v1.GameState]
 	submitAnswer *connect.Client[v1.SubmitAnswerRequest, v1.SubmitAnswerResponse]
+	createRoom   *connect.Client[v1.CreateRoomRequest, v1.RoomResponse]
+	joinRoom     *connect.Client[v1.JoinRoomRequest, v1.RoomResponse]
+	startRoom    *connect.Client[v1.StartRoomRequest, v1.RoomResponse]
 }
 
 // JoinQueue calls riddle.v1.GameService.JoinQueue.
@@ -140,6 +173,21 @@ func (c *gameServiceClient) SubmitAnswer(ctx context.Context, req *connect.Reque
 	return c.submitAnswer.CallUnary(ctx, req)
 }
 
+// CreateRoom calls riddle.v1.GameService.CreateRoom.
+func (c *gameServiceClient) CreateRoom(ctx context.Context, req *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.RoomResponse], error) {
+	return c.createRoom.CallUnary(ctx, req)
+}
+
+// JoinRoom calls riddle.v1.GameService.JoinRoom.
+func (c *gameServiceClient) JoinRoom(ctx context.Context, req *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.RoomResponse], error) {
+	return c.joinRoom.CallUnary(ctx, req)
+}
+
+// StartRoom calls riddle.v1.GameService.StartRoom.
+func (c *gameServiceClient) StartRoom(ctx context.Context, req *connect.Request[v1.StartRoomRequest]) (*connect.Response[v1.RoomResponse], error) {
+	return c.startRoom.CallUnary(ctx, req)
+}
+
 // GameServiceHandler is an implementation of the riddle.v1.GameService service.
 type GameServiceHandler interface {
 	// Join the matchmaking lobby. Calling it again while already searching or
@@ -154,6 +202,12 @@ type GameServiceHandler interface {
 	WatchState(context.Context, *connect.Request[v1.GetStateRequest], *connect.ServerStream[v1.GameState]) error
 	// Answer the current question. Only the first answer per question counts.
 	SubmitAnswer(context.Context, *connect.Request[v1.SubmitAnswerRequest]) (*connect.Response[v1.SubmitAnswerResponse], error)
+	// Private rooms: friends join with a short code, no bots, the host starts
+	// the match once at least two players are in. After a match everyone can
+	// go back to the same room with JoinRoom.
+	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.RoomResponse], error)
+	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.RoomResponse], error)
+	StartRoom(context.Context, *connect.Request[v1.StartRoomRequest]) (*connect.Response[v1.RoomResponse], error)
 }
 
 // NewGameServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -193,6 +247,24 @@ func NewGameServiceHandler(svc GameServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(gameServiceMethods.ByName("SubmitAnswer")),
 		connect.WithHandlerOptions(opts...),
 	)
+	gameServiceCreateRoomHandler := connect.NewUnaryHandler(
+		GameServiceCreateRoomProcedure,
+		svc.CreateRoom,
+		connect.WithSchema(gameServiceMethods.ByName("CreateRoom")),
+		connect.WithHandlerOptions(opts...),
+	)
+	gameServiceJoinRoomHandler := connect.NewUnaryHandler(
+		GameServiceJoinRoomProcedure,
+		svc.JoinRoom,
+		connect.WithSchema(gameServiceMethods.ByName("JoinRoom")),
+		connect.WithHandlerOptions(opts...),
+	)
+	gameServiceStartRoomHandler := connect.NewUnaryHandler(
+		GameServiceStartRoomProcedure,
+		svc.StartRoom,
+		connect.WithSchema(gameServiceMethods.ByName("StartRoom")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/riddle.v1.GameService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case GameServiceJoinQueueProcedure:
@@ -205,6 +277,12 @@ func NewGameServiceHandler(svc GameServiceHandler, opts ...connect.HandlerOption
 			gameServiceWatchStateHandler.ServeHTTP(w, r)
 		case GameServiceSubmitAnswerProcedure:
 			gameServiceSubmitAnswerHandler.ServeHTTP(w, r)
+		case GameServiceCreateRoomProcedure:
+			gameServiceCreateRoomHandler.ServeHTTP(w, r)
+		case GameServiceJoinRoomProcedure:
+			gameServiceJoinRoomHandler.ServeHTTP(w, r)
+		case GameServiceStartRoomProcedure:
+			gameServiceStartRoomHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -232,4 +310,16 @@ func (UnimplementedGameServiceHandler) WatchState(context.Context, *connect.Requ
 
 func (UnimplementedGameServiceHandler) SubmitAnswer(context.Context, *connect.Request[v1.SubmitAnswerRequest]) (*connect.Response[v1.SubmitAnswerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("riddle.v1.GameService.SubmitAnswer is not implemented"))
+}
+
+func (UnimplementedGameServiceHandler) CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.RoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("riddle.v1.GameService.CreateRoom is not implemented"))
+}
+
+func (UnimplementedGameServiceHandler) JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.RoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("riddle.v1.GameService.JoinRoom is not implemented"))
+}
+
+func (UnimplementedGameServiceHandler) StartRoom(context.Context, *connect.Request[v1.StartRoomRequest]) (*connect.Response[v1.RoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("riddle.v1.GameService.StartRoom is not implemented"))
 }

@@ -65,6 +65,31 @@ grpcurl -plaintext -d '{"profile":{"player_id":"p1","name":"Budi"}}' localhost:8
 App memanggil **GetState** tiap 400 ms. **WatchState** adalah versi streaming
 untuk klien gRPC yang mendukungnya.
 
+### Kategori soal
+
+Ada tiga paket soal: **Umum**, **IT**, dan **Sepakbola** (dunia). Pemain memilih kategori di beranda, dan tiap kategori punya antrean matchmaking sendiri. Soal ada di `server/internal/game/questions.go` (Umum) dan `questions_packs.go` (IT, Sepakbola). Tulis jawaban yang benar sebagai pilihan pertama; urutan pilihan diacak tiap match.
+
+### Room privat
+
+- Tekan **Room Privat** lalu **Buat Room** untuk mendapat kode 5 huruf, dan bagikan kodenya ke teman.
+- Teman masuk lewat **Gabung pakai kode**.
+- Host (👑) menekan **MULAI** kalau sudah ada minimal 2 pemain. Batasnya 20 pemain (`RoomMaxPlayers`).
+- Room privat tidak memakai bot.
+- Setelah match selesai, **Kembali ke Room** membawa pemain ke room yang sama untuk main lagi.
+
+## Deploy server (Render) dan build APK
+
+**Server:** di [Render](https://render.com) pilih **New → Blueprint**, lalu pilih repo ini. `render.yaml` membangun `server/Dockerfile` di paket gratis. Server gratis akan tidur setelah 15 menit tanpa pengunjung, dan permintaan pertama sesudahnya butuh sekitar 1 menit untuk membangunkannya.
+
+**APK:** pasang alamat server Render di `eas.json` (`EXPO_PUBLIC_SERVER_URL`), lalu jalankan:
+
+```
+npx eas-cli login
+npx eas-cli build -p android --profile preview
+```
+
+Setelah build selesai, EAS memberi link untuk mengunduh `.apk`. Alamat server juga bisa diganti dari app lewat **Profil → Pengaturan server**, tanpa build ulang.
+
 ## Mengubah API
 
 Edit `proto/riddle/v1/game.proto`, lalu:
